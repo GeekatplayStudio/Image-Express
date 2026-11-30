@@ -13,6 +13,7 @@ describe('fabrication tool registry', () => {
             '3d-stamp',
             '3d-library',
             'cricut-studio',
+            'sticker-sheet',
             'cnc-planner',
         ]);
         expect(TOOL_GROUP_BY_ID.fabrication).toBe(FABRICATION_TOOL_GROUP);

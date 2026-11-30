@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
-import { Plus, Image as ImageIcon, Layout, Search, Instagram, Youtube, Book, Monitor, Heart, Upload, Sparkles, Box } from 'lucide-react';
+import { Plus, Image as ImageIcon, Layout, Search, Book, Monitor, Heart, Upload, Sparkles, Box, Boxes, Library, Files } from 'lucide-react';
+import { Instagram, Youtube } from '@/components/ui/social-icons';
 import { useDialog } from '@/providers/DialogProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useI18n } from '@/providers/I18nProvider';
@@ -26,7 +27,6 @@ import {
     type Project,
     type ProjectsState,
 } from '@/lib/multicanvas/projectStore';
-import { Boxes, Library, Files } from 'lucide-react';
 import StackAccordion, { type StackShelf } from '@/components/dashboard/StackAccordion';
 import type { StackItem } from '@/components/dashboard/StackRow';
 
@@ -670,7 +670,6 @@ export default function Dashboard({ onNewDesign, onSelectTemplate, onOpenDesign 
 
         {/* Stack: pages, albums and bookshelves as collapsing rows */}
         <StackAccordion shelves={stackShelves} />
-
 
         {/* Popular Templates Row */}
         <section className="space-y-4">

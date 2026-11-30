@@ -1,6 +1,6 @@
 # Changelog — Delivery History
 
-Last updated: 2026-10-04
+Last updated: 2026-11-29
 Repository: https://github.com/GeekatplayStudio/Image-Express.git  
 Branch: main  
 App version: 0.2.2
@@ -18,6 +18,43 @@ look for current behaviour or future plans.
 > Renamed from `unified_progress_status.md` on 2026-08-07, when 45 docs were
 > consolidated to 18. Entries below predate that split and may reference docs
 > that no longer exist; their content now lives in the four files above.
+
+## 2026-11-29 - Sticker sheets, printing, and a full dependency refresh
+
+**Sticker sheets and printing.** A port of the Photoshop *Sticker Sheet Grid
+Generator* script, plus the app's first real Print command.
+
+- **Export → Sticker sheet…** fills a page with copies of the selected objects
+  (each one is a sticker) or of the whole artboard. Page presets and custom
+  sizes, PPI, white or transparent background, columns and rows, two Auto grids
+  (biggest stickers for N copies; most stickers at current size), margins and
+  gap in inches, millimetres, or pixels.
+- **Cut lines** as a straight grid, a box per sticker, or a contour that follows
+  the sticker's shape; drawn as L / T / + marks or dashed, dotted, or solid
+  lines; spacing may be negative for bleed.
+- **Print** opens the system dialog with the sheet at exact physical size.
+  **PDF** carries the cut lines as vector strokes; **PNG** and a cut-only
+  **SVG** are also available.
+- **Export → Print…** and **Ctrl/Cmd + P** print any page through the same
+  dialog. Sticker Sheet is also in the Fabrication tool family.
+- New app-wide print service, `src/lib/print/printImagePages`.
+- Translated into all 11 languages. See
+  [STICKER_SHEET_PRINT.md](STICKER_SHEET_PRINT.md).
+
+**Dependencies.** Everything moved to the newest release its toolchain supports;
+details and the three deliberate holds are in
+[DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
+
+- Majors: Electron 44 → **45.5**, ESLint 9 → **10.16**, TypeScript 5.9 → **6.0**,
+  lucide-react 0.562 → **1.84**, ag-psd 31 → **34**, three 0.185 → **0.187**,
+  concurrently 9 → **10**, `@testing-library/jest-dom` 6 → **8**.
+- Minors and patches: Next 16.3.8 → **16.4.6**, React 19.3.0 → **19.3.1**,
+  electron-builder **26.18**, pdfjs-dist **6.5**, Tiptap **3.35**, Playwright
+  **1.65**, MCP SDK **1.32.2**, and the rest of the tree.
+- lucide-react 1.x removed brand icons, so the four in use (Facebook, Instagram,
+  YouTube, Chrome) now live in `src/components/ui/social-icons.tsx`.
+- TypeScript 6 no longer loads `@types/*` implicitly; `packages/foldcraft` now
+  declares `"types": ["node"]`.
 
 ## 2026-10-04 - Dependency advisories from the host's scan
 

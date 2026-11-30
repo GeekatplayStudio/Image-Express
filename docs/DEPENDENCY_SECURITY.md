@@ -2,7 +2,52 @@
 
 How advisory alerts are resolved and kept resolved in this repository.
 
-## Current sweep (2026-10-04)
+## Full refresh (2026-11-29)
+
+Every direct dependency was moved to the newest release the toolchain supports,
+then checked with the typecheck, lint, the full Jest suites, and a production
+build.
+
+| Package | Was | Now |
+|---|---|---|
+| `electron` | 44.3.0 | **45.5.0** |
+| `eslint` | 9.39.5 | **10.16.0** |
+| `typescript` | 5.9.3 | **6.0.3** |
+| `lucide-react` | 0.562.0 | **1.84.0** |
+| `ag-psd` | 31.0.2 | **34.2.3** |
+| `three` / `@types/three` | 0.185 | **0.187.0** |
+| `concurrently` | 9.2.4 | **10.0.7** |
+| `@testing-library/jest-dom` | 6.9.1 | **8.0.0** |
+| `next` / `eslint-config-next` | 16.3.8 | **16.4.6** |
+| `react` / `react-dom` | 19.3.0 | **19.3.1** |
+| `electron-builder` / `electron-updater` | 26.15.3 / 6.8.9 | **26.18.0** / **6.8.11** |
+| `pdfjs-dist` | 6.3.289 | **6.5.438** |
+| `@tiptap/*` | 3.31.3 | **3.35.1** |
+| `@playwright/test` | 1.63.0 | **1.65.1** |
+| `@modelcontextprotocol/sdk` | 1.30.0 | **1.32.2** |
+| `@electron/asar` | 4.3.0 | **4.3.4** |
+
+Smaller in-range bumps (`@react-three/*`, Tailwind, Jest, zod, heic-to, mime,
+wait-on, tailwind-merge, `@types/*`) are in the lockfile.
+
+**Held back, on purpose.**
+
+| Package | Stays at | Latest | Why |
+|---|---|---|---|
+| `typescript` | 6.0.3 | 7.0.2 | `typescript-eslint` (pulled in by `eslint-config-next`) declares `typescript <6.1.0`. TypeScript 7 is also a new compiler with a different programmatic API, which `scripts/i18n-scan.mjs` uses. Revisit when typescript-eslint supports 7. |
+| `@huggingface/transformers` | 3.8.1 | 4.3.2 | Pinned exactly. 4.x ships a different ONNX runtime; it produces the CLIP embeddings stored in every Vault index and the depth maps for 3D layers. It needs a run against a real index to confirm search results do not shift before it moves. |
+| `@types/node` | 24.19.4 | 26.6.11 | Types follow the minimum supported runtime (`engines.node >= 24`, `.nvmrc` 24). Node 26 types would let code use APIs that Node 24 installs do not have. |
+
+**Audit state.** `npm audit --omit=dev` reports **0 vulnerabilities** and
+`audit:dependencies` passes with no waivers. A full `npm audit` lists moderate
+advisories in `glob` (GHSA-3g3m-2fjr-6pw4) and `minimatch` (GHSA-g3hv-75wg-m249),
+reached only through Jest and electron-builder. They are build and test tooling
+that never ships; the fixed releases are a major version ahead of what those
+tools accept, so they are left until Jest and electron-builder move.
+
+**Not covered: `mobile-companion/`.** Unchanged, for the reason given below.
+
+## Previous sweep (2026-10-04)
 
 Raised by the host's dependency scanner against the deployed lockfile. Every
 item is fixed by a real upgrade; nothing was waived.

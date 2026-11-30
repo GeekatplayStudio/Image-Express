@@ -340,6 +340,16 @@ one SVG or a multi-sheet ZIP with a fabrication manifest. Processing stays local
 See [CRICUT_EXPORT.md](CRICUT_EXPORT.md) for the dimensional contract and current
 extruded-silhouette scope.
 
+### Sticker sheets and printing — Shipped
+Fill a page with copies of the selected objects (or the whole artboard), choose
+the paper, PPI, grid, margins, and gap, and add cut lines as a straight grid, a
+box per sticker, or a contour that follows the sticker's shape — as corner marks
+or dashed, dotted, or solid lines. Auto picks the grid for the biggest stickers
+or the most stickers at their current size. Print from the app at exact physical
+size, or export a PDF with vector cut lines, a PNG, or a cut-only SVG. **Export →
+Print…** and **Ctrl/Cmd + P** print any page through the same dialog. Processing
+stays local. See [STICKER_SHEET_PRINT.md](STICKER_SHEET_PRINT.md).
+
 ### Unified Fabrication Studio — Shipped
 
 One left-rail family now groups 3D generation/editing, the 3D Asset Vault,

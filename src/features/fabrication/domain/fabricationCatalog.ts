@@ -1,4 +1,4 @@
-export type FabricationWorkflowId = '3d-gen' | '3d-stamp' | '3d-library' | 'cricut-studio' | 'cnc-planner';
+export type FabricationWorkflowId = '3d-gen' | '3d-stamp' | '3d-library' | 'cricut-studio' | 'sticker-sheet' | 'cnc-planner';
 
 export type FabricationWorkflow = {
     id: FabricationWorkflowId;
@@ -12,6 +12,7 @@ export const FABRICATION_WORKFLOWS: FabricationWorkflow[] = [
     { id: '3d-stamp', titleKey: 'fabrication.workflow.stamp3d', descriptionKey: 'fabrication.workflow.stamp3dDesc', stage: 'prepare' },
     { id: '3d-library', titleKey: 'fabrication.workflow.models', descriptionKey: 'fabrication.workflow.modelsDesc', stage: 'design' },
     { id: 'cricut-studio', titleKey: 'fabrication.workflow.cricut', descriptionKey: 'fabrication.workflow.cricutDesc', stage: 'prepare' },
+    { id: 'sticker-sheet', titleKey: 'fabrication.workflow.stickers', descriptionKey: 'fabrication.workflow.stickersDesc', stage: 'prepare' },
     { id: 'cnc-planner', titleKey: 'fabrication.workflow.cnc', descriptionKey: 'fabrication.workflow.cncDesc', stage: 'fabricate' },
 ];
 

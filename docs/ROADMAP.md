@@ -817,11 +817,13 @@ the main app's dependency audits. Open: decide whether to ship it at all.
 
 Not features, but they block the gates.
 
-- **Dependency advisories** — the production tree audits clean with no waivers
-  as of 2026-10-04 (Next 16.3.8; brace-expansion, fast-uri, ip-address and
-  dompurify raised through overrides). Open: `braces` 3.0.3 in lint tooling has
-  no patched release, and `mobile-companion/` needs an Expo major upgrade to
-  clear its own audit. See [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
+- **Dependencies** — refreshed across the board on 2026-11-29 (Electron 45,
+  ESLint 10, TypeScript 6, Next 16.4.6); the production tree audits clean with
+  no waivers. Open: TypeScript 7 waits on typescript-eslint,
+  `@huggingface/transformers` 4 waits on a check against a real Vault index,
+  `glob`/`minimatch` advisories remain in Jest and electron-builder tooling, and
+  `mobile-companion/` needs an Expo major upgrade to clear its own audit. See
+  [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
 - **A workspace panel opened from a popup opens behind it.** Floating panels
   (Asset Library, Template Library) live in the workspace tier, below the modal
   tier. Opening one from inside a popup window would need it raised.

@@ -224,6 +224,17 @@ serialization. The Cricut engine runs client-side because its source is the
 already-local artboard capture and its output is synchronous, reproducible geometry,
 not a long-running provider job. See [CRICUT_EXPORT.md](CRICUT_EXPORT.md).
 
+Sticker sheets and printing use the same modal state with two more kinds,
+`stickers` and `print`. `stickerSheetCapture` (editor side) renders each selected
+object, or the artboard, to a trimmed transparent PNG; everything after that
+lives in `src/features/fabrication/stickerSheet`: pure layout math in `domain/`
+(grid fit, cut marks, contour outlines from a signed distance field), one canvas
+renderer shared by the live preview and every output, and `application/` for
+PDF, PNG, SVG, and print. Printing goes through `src/lib/print/printImagePages`,
+the app-wide print service: it lays page images out in a hidden iframe with a
+per-job `@page` size and prints that frame, so the editor chrome never needs
+print CSS. See [STICKER_SHEET_PRINT.md](STICKER_SHEET_PRINT.md).
+
 `src/lib/foamcut` is the one-click mesh-to-cut-files path ("Low-poly unfold"
 on the 3D model context menu). It bridges the editor to the standalone
 Foldcraft library (`packages/foldcraft`, see [FOLDCRAFT.md](FOLDCRAFT.md)):

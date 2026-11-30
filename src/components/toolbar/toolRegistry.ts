@@ -28,6 +28,7 @@ import {
     Pointer,
     Scan,
     Scissors,
+    StickyNote,
     Search,
     SlidersHorizontal,
     Shapes,
@@ -106,6 +107,7 @@ export const FABRICATION_TOOL_GROUP: ToolbarToolGroupDefinition = {
         { name: '3d-stamp', icon: Stamp, labelKey: 'toolbar.3dStamp', shortLabelKey: 'toolbar.short.stamp' },
         { name: '3d-library', icon: Library, labelKey: 'toolbar.modelLibrary' },
         { name: 'cricut-studio', icon: Scissors, labelKey: 'toolbar.cricutStudio' },
+        { name: 'sticker-sheet', icon: StickyNote, labelKey: 'toolbar.stickerSheet' },
         { name: 'cnc-planner', icon: Cog, labelKey: 'toolbar.cncPlanner' },
     ],
 };

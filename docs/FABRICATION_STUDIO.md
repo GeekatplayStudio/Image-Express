@@ -9,7 +9,7 @@ and CNC planning without duplicating the underlying editors.
 
 - Click **Fabrication** on the left tool rail to open the workflow library.
 - Right-click the same tool to choose **Generate & edit 3D**, **3D Model
-  Library**, **Cricut Studio**, or **CNC Planner** directly.
+  Library**, **Cricut Studio**, **Sticker Sheet**, or **CNC Planner** directly.
 - Right-click an empty part of the workspace and choose **Fabrication Studio**
   from the circular tool selector.
 - The compact Tools menu exposes the same unified entry point.
@@ -83,6 +83,13 @@ thresholding, closed-contour tracing, node simplification, rotation-aware sheet
 nesting, stacked-profile planning from target depth and stock thickness, and
 registration-mark generation. See [CRICUT_EXPORT.md](CRICUT_EXPORT.md) for file
 format details and current geometry limitations.
+
+## Sticker sheets
+
+Sticker Sheet takes the selected objects (or the whole artboard) and fills a
+printable page with copies, with grid, box, or contour cut lines. It opens the
+same dialog as Export → Sticker sheet and prints or exports PDF, PNG, and a
+cut-only SVG. See [STICKER_SHEET_PRINT.md](STICKER_SHEET_PRINT.md).
 
 ## 3D Stamp Studio
 

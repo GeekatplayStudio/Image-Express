@@ -712,8 +712,8 @@ export default function EditorView({
     });
 
     useEffect(() => {
-        if (activeTool !== 'cricut-studio') return;
-        void openFabricationExport('cricut').finally(() => setActiveTool('select'));
+        if (activeTool !== 'cricut-studio' && activeTool !== 'sticker-sheet') return;
+        void openFabricationExport(activeTool === 'sticker-sheet' ? 'stickers' : 'cricut').finally(() => setActiveTool('select'));
     }, [activeTool, openFabricationExport]);
 
     const {

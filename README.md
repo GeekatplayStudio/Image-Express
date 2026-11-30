@@ -219,6 +219,9 @@ Export any page straight to **Tajima .DST**, the format nearly every embroidery 
 ### Cricut Fabrication Export — trace it, nest it, build it
 Turn the active page into monochrome, closed-path **SVG cut files** with exact millimetre dimensions. Tune threshold, output scale, node tolerance, minimum feature size, stock dimensions, margins and spacing, then let the local smart nesting engine rotate and distribute independent parts across as few sheets as it can. Stacked-profile mode repeats the traced contours from target depth and material thickness, adds registration score marks, and packages multi-sheet jobs with an assembly manifest. [Read the Cricut export guide](docs/CRICUT_EXPORT.md).
 
+### Sticker Sheets & Printing — fill a page, cut it, print it
+Select one sticker or several, open **Export → Sticker sheet…**, and Image Express fills the paper with copies: pick the page size and PPI, type a grid or let **Auto** find the biggest stickers for the copies you want, and add cut lines as a straight **grid**, a **box** per sticker, or a **contour** that follows each sticker's shape — drawn as corner marks or as dashed, dotted, or solid lines, with negative spacing for bleed. Print straight from the app at true size, or export a **PDF with vector cut lines**, a PNG, or a cut-only SVG for a plotter. **Export → Print…** (or **Ctrl/Cmd + P**) prints any page the same way. [Read the sticker sheet and printing guide](docs/STICKER_SHEET_PRINT.md).
+
 ### Fabrication Studio — one home for 3D, Cricut, materials, and CNC
 The left rail now combines physical-making tools under one **Fabrication** family. Click it for the workflow and material library, right-click it for direct 3D generation, 3D model library, Cricut Studio, and five-axis CNC planner subtools, or open the same family from the workspace circular selector. The CNC planner includes a searchable, persistent 5-axis foam-cutter hardware inventory with axis/category filters, completion tracking, safety-critical flags, and CSV export. [Read the Fabrication Studio guide](docs/FABRICATION_STUDIO.md).
 
@@ -452,8 +455,10 @@ src/lib/             AI adapters, multi-canvas store, theme/ambience engines, i1
 src/lib/server/jobQueue/   Durable job queue: store, lane scheduler, per-kind handlers
 src/lib/cricut/      Cricut export: thresholding, contour tracing, node simplification, sheet nesting, SVG output
 src/lib/foamcut/     Low-poly unfold bridge: Foldcraft pipeline in a Web Worker with live step progress
+src/lib/print/       App-wide print service: exact-size pages through the system print dialog
 src/features/fabrication/  Fabrication workflows, material presets, and the CNC bill-of-materials inventory
 src/features/fabrication/stamp/  3D Stamp Studio: relief extrusion, podium/handle geometry, mesh integrity, exporters
+src/features/fabrication/stickerSheet/  Sticker sheets and printing: grid layout, cut lines, contour tracing, PDF/PNG/SVG output
 electron/            Desktop shell (child-process server boot, auto-updater, startup logging)
 theme-packs/          Theme-pack authoring workspace (gitignored — packs are downloads, not source)
 ambience-packs/       Dashboard-ambience authoring workspace (gitignored, same reasoning)
@@ -496,6 +501,7 @@ Every release is guarded by a comprehensive, multi-layer verification pipeline:
 - [docs/FOLDCRAFT.md](docs/FOLDCRAFT.md) — the Foldcraft unfolding library: design, groove maths, and roadmap
 - [docs/FOLDCRAFT_MACHINE.md](docs/FOLDCRAFT_MACHINE.md) — the open-source ultrasonic tilting-knife cutter the library targets
 - [docs/FOLDCRAFT_MACHINE_BUILD.md](docs/FOLDCRAFT_MACHINE_BUILD.md) — build requirements: controller choice, axis specs, grblHAL config, G-code contract, commissioning, BOM
+- [docs/STICKER_SHEET_PRINT.md](docs/STICKER_SHEET_PRINT.md) — sticker sheets and printing: grid layout, cut lines, true-size printing, and the print service
 - [docs/CRICUT_EXPORT.md](docs/CRICUT_EXPORT.md) — Cricut SVG cut files: tracing, nesting, stacked profiles, and current geometry limits
 - [docs/DEPENDENCY_SECURITY.md](docs/DEPENDENCY_SECURITY.md) — how advisory fixes are pinned, enforced in CI, and waived (audits are checked on each release)
 - [docs/THEME_PACKS_SPEC.md](docs/THEME_PACKS_SPEC.md) — build your own theme/ambience pack (no code required)

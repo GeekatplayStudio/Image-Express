@@ -58,7 +58,7 @@ export const TECHNOLOGY_GROUPS: TechGroup[] = [
             {
                 name: 'TypeScript',
                 package: 'typescript',
-                version: '5',
+                version: '6',
                 role: 'Strict mode across the codebase, including the contracts shared between client and server.',
                 why: 'The client and server agree on shapes by construction. A renamed field is a compile error, not a blank panel at runtime.',
             },
@@ -72,7 +72,7 @@ export const TECHNOLOGY_GROUPS: TechGroup[] = [
             {
                 name: 'Electron',
                 package: 'electron',
-                version: '44',
+                version: '45',
                 role: 'The desktop shell: native file dialogs, whole-drive indexing, logs and user-data folders, auto-update.',
                 why: 'Browsers cannot return real filesystem paths. Indexing a drive in place — without copying files — needs a native shell.',
             },
@@ -106,7 +106,7 @@ export const TECHNOLOGY_GROUPS: TechGroup[] = [
             {
                 name: 'ag-psd',
                 package: 'ag-psd',
-                version: '31',
+                version: '34',
                 role: 'Reads and writes Photoshop .psd files with layers intact.',
                 why: 'The only maintained JavaScript library that round-trips layered PSD. Flattening on import would make the format useless for real work.',
             },
@@ -162,7 +162,7 @@ export const TECHNOLOGY_GROUPS: TechGroup[] = [
             {
                 name: 'three.js',
                 package: 'three',
-                version: '0.185',
+                version: '0.187',
                 role: 'The 3D renderer: model loading, lighting, shadows, materials.',
                 why: 'The de-facto WebGL engine. Everything below builds on it rather than replacing it.',
             },

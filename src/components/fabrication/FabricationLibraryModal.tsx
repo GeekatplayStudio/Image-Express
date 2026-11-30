@@ -13,6 +13,7 @@ import {
     PackageCheck,
     RotateCcw,
     Scissors,
+    StickyNote,
     Search,
     Stamp,
     type LucideIcon,
@@ -44,6 +45,7 @@ const WORKFLOW_ICONS: Record<FabricationWorkflowId, LucideIcon> = {
     '3d-stamp': Stamp,
     '3d-library': Library,
     'cricut-studio': Scissors,
+    'sticker-sheet': StickyNote,
     'cnc-planner': Cog,
 };
 

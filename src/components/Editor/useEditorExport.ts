@@ -7,7 +7,9 @@ import { runWithExportOverlays } from '@/components/Editor/editorExportOverlays'
 import { resolveEditorExportCropBounds } from '@/components/Editor/editorExportCrop';
 import { exportHtmlBundle as exportHtmlBundleHelper } from '@/components/Editor/editorHtmlExport';
 import { type MediaOverlayNamingTemplate } from '@/components/Editor/editorViewConfig';
-import type { FabricationExportState } from '@/components/Editor/EditorFabricationExportModals';
+import type { FabricationExportKind, FabricationExportState } from '@/components/Editor/EditorFabricationExportModals';
+import { captureStickerSources } from '@/components/Editor/stickerSheetCapture';
+import { usePrintShortcut } from '@/components/Editor/usePrintShortcut';
 import type { MediaOverlayBatchTarget } from '@/components/Editor/useMediaOverlay';
 import {
     buildFrameZipEntryName,
@@ -24,7 +26,7 @@ import type {
     DesignJson,
 } from '@/components/Editor/editorView.types';
 
-type ExportFormat = 'png' | 'jpg' | 'svg' | 'pdf' | 'json' | 'html' | 'embroidery' | 'cricut';
+export type ExportFormat = 'png' | 'jpg' | 'svg' | 'pdf' | 'json' | 'html' | FabricationExportKind;
 type SharePlatform = 'facebook' | 'instagram';
 
 type Toast = (options: ToastOptions) => void;
@@ -262,9 +264,16 @@ export function useEditorExport({
         });
     }, [canvas, customHistoryProps, downloadBlob, getDisplayName, toast]);
 
-    const openFabricationExport = useCallback(async (kind: 'embroidery' | 'cricut') => {
+    const openFabricationExport = useCallback(async (kind: FabricationExportKind) => {
         if (!canvas) return;
         const cropOptions = resolveCropOptions();
+        if (kind === 'stickers' || kind === 'print') {
+            const capturePage = (multiplier: number) => withViewportReset(() => safeCanvasToDataURL({
+                format: 'png', quality: 1, multiplier, enableRetinaScaling: true, ...cropOptions,
+            }));
+            setFabricationExport({ kind, ...(await captureStickerSources(canvas, kind, cropOptions, capturePage, designName)) });
+            return;
+        }
         await withViewportReset(() => {
             const sourceDataUrl = safeCanvasToDataURL({
                 format: 'png',
@@ -275,7 +284,9 @@ export function useEditorExport({
             });
             setFabricationExport({ kind, sourceDataUrl });
         });
-    }, [canvas, resolveCropOptions, safeCanvasToDataURL, withViewportReset]);
+    }, [canvas, designName, resolveCropOptions, safeCanvasToDataURL, withViewportReset]);
+
+    usePrintShortcut(openFabricationExport);
 
     const handleExport = useCallback(async (format: ExportFormat) => {
         if (!canvas) return;
@@ -340,17 +351,10 @@ export function useEditorExport({
                 case 'html':
                     await exportHtmlBundle(filename.replace(/\.html$/, ''), timestamp);
                     break;
-                case 'embroidery': {
-                    // Plain capture (no export overlays/watermarks) — the modal
-                    // handles color reduction and background removal from here.
-                    await openFabricationExport('embroidery');
-                    break;
-                }
-                case 'cricut': {
-                    await openFabricationExport('cricut');
-                    break;
-                }
                 default:
+                    // Fabrication and print dialogs take a plain capture (no export
+                    // overlays/watermarks) and do their own processing from there.
+                    await openFabricationExport(format);
                     break;
             }
         } catch (error) {
