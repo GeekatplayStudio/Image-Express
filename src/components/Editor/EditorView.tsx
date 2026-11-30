@@ -20,6 +20,7 @@ import { useDialog } from '@/providers/DialogProvider';
 import { useToast } from '@/providers/ToastProvider';
 import useAppTheme from '@/hooks/useAppTheme';
 import { useMediaOverlay } from '@/components/Editor/useMediaOverlay';
+import { useCampaignWorkspace } from '@/components/Editor/useCampaignWorkspace';
 import { useEditorExport } from '@/components/Editor/useEditorExport';
 import { useEditorPersistence } from '@/components/Editor/useEditorPersistence';
 import { useEditorAutosave } from '@/components/Editor/useEditorAutosave';
@@ -203,6 +204,7 @@ export default function EditorView({
         showExportMenu,
         showShareMenu,
         showGridMenu,
+        showToolsMenu,
         setShowFileMenu,
         setShowEditMenu,
         setShowImageMenu,
@@ -256,25 +258,12 @@ export default function EditorView({
         handTopLockPan, setHandTopLockPan,
     } = useEditorTopToolState();
     const {
-        mediaOverlayEnabled,
-        setMediaOverlayEnabled,
-        mediaOverlayPreset,
-        mediaOverlayFrames,
-        activeMediaOverlayFrameId,
-        mediaOverlayFrameRef,
-        mediaOverlayLabelRef,
-        getMediaOverlayBatchTargets,
-        handleMediaOverlayPresetChange,
-        handleAddMediaOverlayFrame,
-        handleRemoveActiveMediaOverlayFrame,
-        handleToggleMediaOverlayFrameInclude,
-        mediaOverlayNamingTemplate,
-        setMediaOverlayNamingTemplate,
-        mediaOverlayVariantConversionMode,
-        setMediaOverlayVariantConversionMode,
-        handleActiveMediaOverlayFrameSafeAreaPresetChange,
-        handleSelectMediaOverlayFrame,
-        handleConvertActiveMediaOverlayFrameToVariant,
+        mediaOverlayEnabled, setMediaOverlayEnabled, mediaOverlayPreset, mediaOverlayFrames, activeMediaOverlayFrameId,
+        mediaOverlayFrameRef, mediaOverlayLabelRef, getMediaOverlayBatchTargets, handleMediaOverlayPresetChange,
+        handleAddMediaOverlayFrame, handleRemoveActiveMediaOverlayFrame, handleToggleMediaOverlayFrameInclude,
+        mediaOverlayNamingTemplate, setMediaOverlayNamingTemplate, mediaOverlayVariantConversionMode,
+        setMediaOverlayVariantConversionMode, handleActiveMediaOverlayFrameSafeAreaPresetChange,
+        handleSelectMediaOverlayFrame, handleConvertActiveMediaOverlayFrameToVariant, resolveMediaOverlayFrameBounds,
     } = useMediaOverlay({
         canvas,
         designId: propDesignId,
@@ -287,6 +276,10 @@ export default function EditorView({
             onUpdateDesignInfo(null, name);
             setIsDirty(true);
         },
+    });
+    const campaign = useCampaignWorkspace({
+        canvas, designId: propDesignId, designName: propDesignName || 'Untitled Page', customHistoryProps, toast,
+        mediaOverlayEnabled, mediaOverlayFrames, activeMediaOverlayFrameId, resolveMediaOverlayFrameBounds,
     });
 
     const {
@@ -941,7 +934,7 @@ export default function EditorView({
         onSave: handleSave,
     });
 
-    const { gridStatusLabel, bottomRightUtilityStyle } = useEditorUtilityOverlayLayout({
+    const { gridStatusKey, bottomRightUtilityStyle } = useEditorUtilityOverlayLayout({
         gridType,
         backgroundJobsCount: backgroundJobs.length,
         contextMenu,
@@ -1016,14 +1009,6 @@ export default function EditorView({
         user,
     });
 
-    // Connection status check commented out
-    /*
-    const is3DMode = activeTool === '3d-gen';
-    const has2DKey = !!(apiKeys.stability || apiKeys.openai || apiKeys.google || apiKeys.banana);
-    const has3DKey = !!(apiKeys.meshy || apiKeys.tripo || apiKeys.hitems);
-    // const isConnected = is3DMode ? has3DKey : has2DKey;
-    */
-
     const handleResetZoomFromWorkspace = useCallback(() => {
         if (!canvas) {
             return;
@@ -1093,7 +1078,7 @@ export default function EditorView({
         bottomRightUtilityStyle,
         zoom,
         utilityCanvasSize,
-        gridStatusLabel,
+        gridStatusLabel: t(gridStatusKey),
         handleZoom,
         handleFitToScreen,
         handleResetZoomFromWorkspace,
@@ -1308,7 +1293,7 @@ export default function EditorView({
     return (
         <div className="flex h-screen w-full flex-col bg-background text-foreground overflow-hidden">
             {/* Editor Header */}
-            <header className="h-16 border-b bg-card/50 backdrop-blur-xl flex items-center px-4 justify-between z-90 relative shadow-sm overflow-visible">
+            <header className="min-h-16 border-b bg-card/50 backdrop-blur-xl flex flex-wrap items-center gap-3 px-4 py-2 justify-between z-90 relative shadow-sm overflow-visible">
                 <EditorHeaderPrimary
                     designName={propDesignName || 'Untitled Page'}
                     isRenamingDesignTitle={isRenamingDesignTitle}
@@ -1320,6 +1305,8 @@ export default function EditorView({
                     onBack={handleBack}
                     showTopNavMenus={showTopNavMenus}
                     onToggleTopNavMenus={handleToggleTopNavMenus}
+                    activeVariantName={campaign.activeVariantName}
+                    onOpenCampaignWorkspace={campaign.openWorkspace}
                 >
                     {showTopNavMenus && (
                         <EditorHeaderMenus
@@ -1333,6 +1320,7 @@ export default function EditorView({
                             showWindowMenu={showWindowMenu}
                             showSettingsMenu={showSettingsMenu}
                             showHelpMenu={showHelpMenu}
+                            showToolsMenu={showToolsMenu}
                             toggleEditorMenu={toggleEditorMenu}
                             openEditorMenu={openEditorMenu}
                             setShowFileMenu={setShowFileMenu}
@@ -1418,6 +1406,7 @@ export default function EditorView({
                     handleConvertActiveMediaOverlayFrameToVariant={handleConvertActiveMediaOverlayFrameToVariant}
                     handleExport={handleExport}
                     exportMediaOverlayFramesZip={exportMediaOverlayFramesZip}
+                    campaign={campaign}
                     setShowProfileModal={setShowProfileModal}
                     profileSettings={profileSettings}
                 />

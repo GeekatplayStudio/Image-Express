@@ -1,13 +1,14 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
-import { Plus, Image as ImageIcon, Layout, Search, Book, Monitor, Heart, Upload, Sparkles, Box, Boxes, Library, Files } from 'lucide-react';
-import { Instagram, Youtube } from '@/components/ui/social-icons';
+import { Plus, Image as ImageIcon, Layout, Search, Book, Monitor, Heart, Upload, Sparkles, Box } from 'lucide-react';
+import { Instagram, Youtube } from '@/components/ui/brandIcons';
 import { useDialog } from '@/providers/DialogProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useI18n } from '@/providers/I18nProvider';
 import { RichText } from '@/lib/i18n/RichText';
 import quotes from '@/data/quotes.json';
 import DashboardAmbience from '@/components/DashboardAmbience';
+import ModalShell from '@/components/ui/ModalShell';
 import { UI_THEME_CHANGED_EVENT, type UiThemeQuote } from '@/lib/ui-themes-shared';
 import { listUiThemes, loadStoredUiTheme } from '@/lib/ui-themes';
 import { APP_VERSION_INFO, formatHubVersionLabel } from '@/lib/appVersion';
@@ -27,6 +28,7 @@ import {
     type Project,
     type ProjectsState,
 } from '@/lib/multicanvas/projectStore';
+import { Boxes, Library, Files } from 'lucide-react';
 import StackAccordion, { type StackShelf } from '@/components/dashboard/StackAccordion';
 import type { StackItem } from '@/components/dashboard/StackRow';
 
@@ -144,11 +146,6 @@ const POPULAR_TEMPLATES: TemplateDescriptor[] = [
   }
 ];
 
-// Expanded mock data for when user clicks "Show More"
-// const MORE_TEMPLATES: TemplateDescriptor[] = [
-//     ...POPULAR_TEMPLATES.map(t => ({...t, id: t.id + '_2', name: t.name + ' II'})),
-//     ...POPULAR_TEMPLATES.map(t => ({...t, id: t.id + '_3', name: t.name + ' III'})),
-// ];
 
 export default function Dashboard({ onNewDesign, onSelectTemplate, onOpenDesign }: DashboardProps) {
     const { t } = useI18n();
@@ -589,7 +586,7 @@ export default function Dashboard({ onNewDesign, onSelectTemplate, onOpenDesign 
         {/* Modern Hero & Search */}
         <div className="relative py-12 text-center space-y-6">
             <div className="animation-fade-in space-y-2">
-                <h1 className="text-3xl md:text-5xl font-black tracking-tight text-foreground px-4">
+                <h1 className="mx-auto max-w-5xl text-balance text-3xl md:text-5xl font-black tracking-tight text-foreground px-4">
                     {t('dashboard.quoted', { text: quote.text })}
                 </h1>
                 {quote.author && (
@@ -670,6 +667,7 @@ export default function Dashboard({ onNewDesign, onSelectTemplate, onOpenDesign 
 
         {/* Stack: pages, albums and bookshelves as collapsing rows */}
         <StackAccordion shelves={stackShelves} />
+
 
         {/* Popular Templates Row */}
         <section className="space-y-4">
@@ -755,9 +753,9 @@ export default function Dashboard({ onNewDesign, onSelectTemplate, onOpenDesign 
                         <div className="rounded-2xl border border-border/60 bg-background/70 p-4">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t('dashboard.contactUs')}</p>
                             <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-                                <a href="mailto:hello@geekatplay.com" className="block transition-colors hover:text-foreground">hello@geekatplay.com</a>
-                                <a href="https://www.geekatplay.com" target="_blank" rel="noreferrer" className="block transition-colors hover:text-foreground">www.geekatplay.com</a>
-                                <a href="https://www.chopinephotography.com" target="_blank" rel="noreferrer" className="block transition-colors hover:text-foreground">www.chopinephotography.com</a>
+                                <a href="mailto:hello@geekatplay.com" className="block break-all transition-colors hover:text-foreground">hello@geekatplay.com</a>
+                                <a href="https://www.geekatplay.com" target="_blank" rel="noreferrer" className="block break-all transition-colors hover:text-foreground">www.geekatplay.com</a>
+                                <a href="https://www.chopinephotography.com" target="_blank" rel="noreferrer" className="block break-all transition-colors hover:text-foreground">www.chopinephotography.com</a>
                             </div>
                         </div>
 
@@ -787,40 +785,31 @@ export default function Dashboard({ onNewDesign, onSelectTemplate, onOpenDesign 
 
       </div>
 
-      {showCustomSizeModal && (
-        <div className="fixed inset-0 z-[1050] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-card w-full max-w-md p-6 rounded-2xl shadow-2xl border border-border scale-100 animate-in zoom-in-95 duration-200">
-                <h3 className="text-xl font-bold mb-4">{t('dashboard.customSize')}</h3>
+      <ModalShell
+        isOpen={showCustomSizeModal}
+        onClose={() => setShowCustomSizeModal(false)}
+        zIndex={50}
+        title={t('dashboard.customSize')}
+        icon={<Layout size={16} className="text-primary" />}
+        initialWidth={440}
+        initialHeight={300}
+        minWidth={320}
+        minHeight={240}
+        bodyClassName="p-6"
+      >
                 <div className="grid grid-cols-2 gap-4 mb-6">
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-muted-foreground">{t('dashboard.widthPx')}</label>
-                        <input 
-                            type="number" 
-                            min={1}
-                            step={1}
-                            value={customWidth}
-                            onChange={(e) => {
-                                const next = e.target.value;
-                                if (next === '' || /^\d+$/.test(next)) {
-                                    setCustomWidth(next);
-                                }
-                            }}
+                        <input type="number" min={1} step={1} value={customWidth}
+                            // Digits or empty only: a cleared field must stay empty rather than snap to 0.
+                            onChange={(e) => { const next = e.target.value; if (next === '' || /^\d+$/.test(next)) setCustomWidth(next); }}
                             className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-2 focus:ring-primary outline-none"
                         />
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-muted-foreground">{t('dashboard.heightPx')}</label>
-                        <input 
-                            type="number" 
-                            min={1}
-                            step={1}
-                            value={customHeight}
-                            onChange={(e) => {
-                                const next = e.target.value;
-                                if (next === '' || /^\d+$/.test(next)) {
-                                    setCustomHeight(next);
-                                }
-                            }}
+                        <input type="number" min={1} step={1} value={customHeight}
+                            onChange={(e) => { const next = e.target.value; if (next === '' || /^\d+$/.test(next)) setCustomHeight(next); }}
                             className="w-full h-10 px-3 rounded-md border border-input bg-background focus:ring-2 focus:ring-primary outline-none"
                         />
                     </div>
@@ -844,9 +833,7 @@ export default function Dashboard({ onNewDesign, onSelectTemplate, onOpenDesign 
                         {t('dashboard.createDesign')}
                     </button>
                 </div>
-            </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

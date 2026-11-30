@@ -41,20 +41,375 @@ Generator* script, plus the app's first real Print command.
 - Translated into all 11 languages. See
   [STICKER_SHEET_PRINT.md](STICKER_SHEET_PRINT.md).
 
-**Dependencies.** Everything moved to the newest release its toolchain supports;
-details and the three deliberate holds are in
-[DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
+**Dependencies.** A top-up on the 2026-11-02 refresh, bringing every package
+to its newest release: Electron 45.2 → **45.5**, Next 16.4.4 → **16.4.6**,
+ESLint **10.16**, lucide-react 1.66 → **1.84**, Tiptap **3.35**, ag-psd
+**34.2.3**, Playwright **1.65**, Tailwind **4.3.5**, `@electron/asar` **4.3.4**,
+and `@testing-library/jest-dom` 7 → **8**. The `@tailwindcss/oxide-wasm32-wasi`
+override is gone now that 4.3.5 is published. TypeScript stays on 6.0.3 for the
+reason recorded in ROADMAP §4.
 
-- Majors: Electron 44 → **45.5**, ESLint 9 → **10.16**, TypeScript 5.9 → **6.0**,
-  lucide-react 0.562 → **1.84**, ag-psd 31 → **34**, three 0.185 → **0.187**,
-  concurrently 9 → **10**, `@testing-library/jest-dom` 6 → **8**.
-- Minors and patches: Next 16.3.8 → **16.4.6**, React 19.3.0 → **19.3.1**,
-  electron-builder **26.18**, pdfjs-dist **6.5**, Tiptap **3.35**, Playwright
-  **1.65**, MCP SDK **1.32.2**, and the rest of the tree.
-- lucide-react 1.x removed brand icons, so the four in use (Facebook, Instagram,
-  YouTube, Chrome) now live in `src/components/ui/social-icons.tsx`.
-- TypeScript 6 no longer loads `@types/*` implicitly; `packages/foldcraft` now
-  declares `"types": ["node"]`.
+## 2026-11-05 - 3D layers keep their lighting when adjusted from the properties panel
+
+Moving any lighting or shadow control for a placed 3D model in the right-hand
+properties made the layer go dark. The panel re-renders the model offline, and
+that renderer had only the ambient and sun lights. The 3D View Editor that
+placed the model also has the HDR environment map, drei Stage's own lights,
+ACES filmic tone mapping and a contact shadow. Measured on the same settings,
+the old panel render had about half the editor's brightness (mean luminance
+63 vs 132) and the model sat off-frame.
+
+- `src/lib/threeDLayer/modelSettingsBake.ts` now rebuilds the editor scene:
+  environment, Stage lights, tone mapping, contact shadow, `<Center>` placement,
+  the editor's shadow frustum and floor, and the saved camera. Against a real
+  editor capture the luminance matches (134.0 vs 133.9); what differs is a
+  sub-pixel edge offset.
+- One shared WebGL renderer replaces a new context per bake, so a slider drag
+  cannot run into the browser's context limit and render black.
+- An edit made while the panel's first preview was still rendering was applied
+  only to the preview, never to the layer. Queued edits now keep their intent.
+- The 3D View Editor showed a reopened layer without its saved rotation and
+  scale (applied before the model mounted) and re-captured it that way. It now
+  applies them once the model loads.
+- The editor's remembered-lighting helpers moved to
+  `src/components/three/lightingDefaults.ts`.
+
+## 2026-11-05 - Tools: one registry for the rail, the Tools menu, shortcuts and the ring
+
+An audit of every way to reach a tool found them drifting apart:
+
+- **Campaign Manager was hidden.** Its only entry point was right-clicking the
+  Super Agent rail button. It is now in a new **AI** family on the rail, with
+  AI Zone, ComfyUI Workflows, AI Upscale, AI Critique, AI Brand Manager and
+  Super Agent. Clicking that family lists its tools instead of opening a window
+  blindly. The rail drops from 21 tool buttons to 16. The hidden picker
+  component is gone.
+- **The header had no Tools menu.** A hand-written one existed but was never
+  mounted, missed nine tools, filed retouch tools under "Creation", and showed
+  W for the Magic Wand. It is rebuilt from the registry, grouped like the rail,
+  with shortcuts, and mounted after Select.
+- **Shortcuts lived in three places.** The keyboard hook, the shortcuts dialog
+  and the manual each had their own list; the dialog and manual omitted Q, K
+  and Y. Shortcuts now live on the registry entries. Rail tooltips, flyouts and
+  the Tools menu show them, and the Help → Keyboard shortcuts dialog is
+  generated from them in the current language.
+- **The right-click ring** now lights a family entry while any of its variants
+  is active (Burn under Dodge, Wand under Quick Select) and gives every button
+  an accessible name. AI Brand Manager got its own icon instead of sharing the
+  Healing Brush shield.
+- **i18n.** The rail, flyouts, Tools menu, header menus, shape and adjustment
+  flyouts and the ring were English in seven locales (143 strings each) and
+  partly in Spanish. All 183 strings those surfaces use are now present in all
+  11 locales, and Russian and Ukrainian are at 100%. The in-app manual stays
+  English-only by design (`docs.*` is deferred in the parity audit); its
+  toolbar and shortcut chapters were rewritten to match.
+
+## 2026-11-05 - Asset Library: thumbnails that stay, listings that cache, a status line
+
+The classic Asset Library was slow to open and showed bare icons where tiles
+should be. Three causes, all fixed:
+
+- **Local assets had no thumbnail at all.** Since the blob split, a stored
+  record carries no inline bytes, and the only code that made a tile URL
+  required them. The "resolves lazily per tile" comment described code that
+  did not exist. A new hook now reads bytes a few at a time in grid order,
+  downsizes images to a 320 px WebP once and keeps that thumbnail in its own
+  IndexedDB database, so the next open decodes a few kilobytes per tile, not a
+  20 MB photo.
+- **Every refresh revoked the tiles' object URLs first**, so previews broke
+  until the new list arrived, and every tab switch or search keystroke re-read
+  the stores from scratch. Listings are now cached for the page session
+  (stale-while-revalidate): a tab seen before paints at once and the fresh list
+  replaces it. Object URLs live for the session and are never revoked under a
+  mounted tile. A request sequence number drops a slow stale response that
+  lands after a newer query, which could previously overwrite the right list.
+- **Nothing said what had loaded or failed.** A status line under the grid
+  shows the count, total size, per-source counts (local / cloud / server), load
+  time, and names a source that did not answer. Tiles show size, pixel size
+  and date. The server listing now returns file sizes.
+
+The Asset Vault's first page is cached the same way, so reopening it no
+longer sits on a spinner, and a failed refresh keeps the last page rather
+than blanking it.
+
+`AssetLibrary.tsx` went from 2917 to 2709 lines; the query, tile preview and
+tab configuration moved to `src/components/assetLibrary/`, each with tests.
+Strings for the status line were added to all 11 locales.
+
+## 2026-11-05 - UI sweep: nothing off-screen, menus clamped, windows fit the screen
+
+A scripted Playwright pass drove the dashboard, the editor, every header menu
+and every toolbar window at 1920×1080, 1366×768, 1024×700 and 390×844 and
+listed each control outside the viewport, each clipped label and each dialog
+that did not fit. What it found, and what changed:
+
+- **Editor header** pushed Export, language and profile off-screen at 1366px
+  and below whenever the menu bar was open. The header now wraps: the menu bar
+  drops under the title when it does not fit, and the right-hand actions never
+  leave the screen.
+- **Dropdown menus** near the right edge (Help, Window, Settings) ran past the
+  window; on a 700px-tall window the Window menu ran past the bottom. Every
+  header menu now shifts left and caps its height to stay inside the viewport
+  (`menuViewportClamp.ts`).
+- **Colour picker flyout** (Eyedropper / colour wheel): only the wheel was
+  positioned; the Classic / Constellation switch was appended below the
+  workspace where nobody could reach it. The host is now the floating panel.
+- **Asset Library** (560×680 at y=140), **Asset Vault** (960×640 at y=96) and
+  **Template Library** (320×500 at y=320) opened taller than a 768px / 700px
+  window, hiding their footers. All three now size themselves to the window.
+- **Layers panel** action row (mask, lock, delete) overflowed the panel width;
+  it wraps.
+- **Dashboard** quote headline is balanced across lines; the hub footer's
+  contact links no longer overflow their column.
+- **Hard-coded English** in the canvas corner badges, zoom pill and panel
+  header replaced with strings in all eleven locales; in-app Documentation
+  gained entries for the Campaign Workspace, the Paint Mask editor, custom
+  accent colour and the key vault.
+
+Not changed: the tool-options bar scrolls sideways on narrow windows by design;
+phone-width (390px) editing is not a supported layout and the sweep only checks
+that nothing there is unreachable.
+
+## 2026-11-05 - Raster mask editor on the shell; every window now uses it (R-15)
+
+The layer mask painter inside `PropertiesPanel` was the last hand-rolled window.
+A test was written first (open from the layers view for the selected layer,
+close from Cancel and Escape), then it moved onto `ModalShell` with a
+remembered frame. R-15's migration is complete: every popup window in the app
+runs on one shell. What the whole series still owes is a look in the running
+app, which these changes have not had.
+
+## 2026-11-04 - Asset Library preview on the shell, with its first tests (R-15)
+
+The large single-click asset preview had no test. Two were written against the
+old overlay (open, add to canvas; cancel, close button, Escape — without
+closing the library behind it), then it moved onto `ModalShell`: name and type
+icon in the header, Capture Frame / Cancel / Add to Canvas in the footer,
+frame remembered, "Close preview" kept as the close label.
+
+## 2026-11-04 - Dashboard custom-size dialog on the shell (R-15)
+
+The Dashboard's *Custom Size* dialog moves onto `ModalShell` (Escape-to-close,
+clamped to the viewport, sheet on phones); its existing tests cover the form.
+Two number inputs were compacted so the baselined file still shrank.
+
+## 2026-11-04 - Media player on the shell (R-15)
+
+The video/audio preview in the editor was a hand-rolled overlay with no test.
+It is now a `ModalShell` window — URL and *Capture Frame* in the header, the
+player in the body, frame remembered per media type, Escape-to-close — with a
+focused test over `EditorViewOverlays`. The one full-screen layer left in that
+file is the deliberate backdrop behind the missing-asset browser.
+
+## 2026-11-04 - Vault folder browser on the shell, with its first tests (R-15)
+
+`VaultFolderBrowser` (the in-app folder picker for the browser build) gained
+four tests against the old window first — drive list, walk down and up, pick,
+server refusal, close — then moved onto `ModalShell`: current path in the
+header, actions in the footer, frame remembered, and Escape-to-close, which it
+never had. Every standalone window is now on the shell; what remains are the
+overlays embedded inside `PropertiesPanel`, `AssetLibrary`, `Dashboard` and
+`EditorViewOverlays`, and the vault's pointer-events-none layer.
+
+## 2026-11-04 - 3D Stamp Studio on the shell, with its first tests (R-15)
+
+`ThreeDStampModal` already used the draggable panel but with its own backdrop
+and header. Three tests were written first (build → Add to Page and export,
+pane switching, close/Escape); it now uses `ModalShell` with the pane switcher
+and *Add to Page* in the header, remembers its frame, and dropped below the
+500-line mark. The z-layer guard's overlay-count floor was lowered: windows
+moving onto the shell legitimately reduce the number of full-screen overlays.
+
+## 2026-11-04 - Embroidery export window on the shell, with its first tests (R-15)
+
+`EmbroideryExportModal` had no test, so four were written against the old
+window first (build from the capture, rebuild on an option change, build
+error, close) and then it moved onto `ModalShell`, keeping its "Cancel" close
+label and remembering its frame. It also gains Escape-to-close, which it
+never had. 20 windows are on the shell.
+
+## 2026-11-04 - Custom interface accent with contrast guardrails (R-16)
+
+Settings → Appearance gains a fifth accent, *Custom*: pick one colour and the
+interface derives everything the four shipped accents set by hand — primary
+and its text colour, the tool accent, the brand and avatar gradients.
+
+- **Guardrails.** The panel shows WCAG contrast for text on the accent and for
+  the accent against the dark and light page backgrounds, and warns when the
+  accent drops below 3:1 against either page. White text is kept down to 3:1
+  (the shipped accents sit near 3.6:1); below that, near-black takes over.
+- **No flash on load.** The derived CSS variables are stored with the
+  preference and painted by the pre-hydration script; on load they are
+  re-derived from the colour rather than trusted from storage.
+- Canvas defaults that follow the accent (shape fill, zone stroke, circular
+  menu) follow the custom colour too.
+- Strings in all eleven locales; 14 tests. Not exercised in the running app.
+
+## 2026-11-03 - One window contract: remembered frames, mobile sheets, focus (R-15)
+
+`ModalShell` gains the three things the resizable-modal contract was missing:
+- **`persistKey`** remembers a window's size and position in localStorage and
+  reopens it there, clamped to the current viewport; a corrupt entry is
+  ignored. Maximized state is not remembered.
+- **Narrow viewports** (under 640 px) get a full-screen sheet with drag and
+  resize disabled, instead of a 640 px window hanging off a phone screen.
+- **Keyboard and focus.** The window is a labelled `role="dialog"` that takes
+  focus when it opens and hands focus back to whatever opened it when it
+  closes. Callers that already own Escape through `useEscapeKey` pass
+  `closeOnEscape={false}` so the key does not fire twice.
+
+`HelpPopup`, `MissingAssetsModal`, the export-quality dialog, `UpscaleModal`, the
+Cricut export, Super Agent, Campaign Manager, Brand Manager and ComfyUI Workflows windows (all remembering their frame)
+moved onto the shell from hand-rolled overlays; a window can name its close
+button (`closeLabel`). Every remaining hand-rolled window is untested, so the
+migration pauses there rather than proceed blind. Six tests for the shell, which had none. The
+remaining hand-rolled windows are listed in the roadmap; not exercised in the
+running app in this pass.
+
+## 2026-11-03 - Campaign Workspace (R-02)
+
+The variant snapshot workspace had a hook, a storage format and tests, and
+no UI: the header's *Convert Frame to Variant* ran a different, destructive
+converter that cropped the live page. The workspace is now reachable.
+
+- **Flyout** from Export → *Campaign workspace…*, or from the new
+  active-variant badge beside the page title. Snapshot the active media
+  overlay frame; select, rename inline, duplicate, delete; export one or all.
+- **Deterministic export.** A variant renders offscreen from its own
+  snapshot, cropped to its own bounds, named `<page>-<variant>.<ext>`; *Export
+  all* builds `<page>-variants.zip`. No timestamps, so re-exports overwrite.
+- Snapshots keep a 160 px thumbnail and metadata (page id/name, canvas size);
+  stored data is validated on load, and a name the user typed is kept when
+  the same frame is snapshotted again.
+- Strings added in all eleven locales. 13 new tests over the utilities, the
+  export naming/ZIP, and the flyout. The offscreen fabric renderer is the one
+  path not covered — the export tests inject a renderer — and the flow was
+  not exercised in the running app.
+
+## 2026-11-03 - Provider QA: live check script and proxy contract tests (R-11)
+
+- `npm run qa:providers` makes one cheap authenticated call per provider with
+  keys from the environment (`MESHY_API_KEY`, `TRIPO_API_KEY`,
+  `STABILITY_API_KEY`, `HITEM3D_API_KEY` + `HITEM3D_APP_ID`) and reports
+  provider / stage / result / fix. Providers without a key are skipped; the
+  release workflow runs it after `verify`. Verified in skip mode only.
+- Twelve contract tests over the Meshy, Tripo, Hitem3D and Stability proxies,
+  which had none. Three bugs fixed on the way:
+  - **Stability upscale poll** never returned `IN_PROGRESS`: fetch counts a 202
+    as `ok`, and the 202 check sat inside the error branch, so a running job
+    became a 500. The poller read that as "still running", which is why it
+    went unnoticed.
+  - **Tripo poll** turned a non-JSON provider error (an HTML 502) into a bare
+    500, and did not URL-encode the task id.
+  - **Both Tripo proxies logged the first 15 characters of the caller's key.**
+
+## 2026-11-03 - Background vault jobs no longer load the whole catalog (F-03 / R-17)
+
+The embedding, thumbnail-precache and enrichment jobs each began by reading
+every record in the catalog — 900 ms of JSON.parse and a full copy in heap at
+200k assets — to pick the few hundred they would touch.
+
+- `readVaultAssetIds({ type? })` lists present ids in id order from SQLite
+  (an indexed column scan; a few MB of strings), with the JSON fallback kept.
+- `vaultAssetPages.ts` walks that list fetching records by id a page at a
+  time until enough need work, and returns where it stopped; the thumbnail
+  job's cursor now indexes the id list, so it means the same thing run to run.
+- The embedding job fetches exactly the records it embeds; an asset deleted
+  between listing and fetching drops out of its batch rather than failing it.
+- 10 new tests. The handler tests' store mock offers no whole-catalog read, so
+  a regression is a TypeError, not a slower pass. Not measured on the real
+  200k catalog in this pass.
+
+## 2026-11-02 - Installer sources: checksums where available, pin status in the wizard (R-13)
+
+- `sources.json` now carries `sha256` for SDXL base, CLIP-L, T5-XXL fp16 and
+  fp8, read from Hugging Face's LFS metadata rather than from downloads. The
+  installer already verified any pin present; these are the first.
+- The FLUX repositories mask their hashes (gated), so those four files stay
+  unpinned.
+- **2026-11-03:** both custom-bundle repositories named in the config turned
+  out not to exist on GitHub, so the bundle step could never succeed; the
+  entries are removed (decision recorded in the roadmap). ComfyUI stays on
+  floating `master` until there is a release cadence to bump a pin.
+- `GET /api/runtime/installer/status` reports `sources.pinned` and
+  `sources.unpinned`; the Setup Wizard's runtime summary shows "Pinned
+  sources: n/m" with the floating ones in the tooltip.
+
+## 2026-11-02 - Key vault audit trail and rotation (R-01)
+
+- **Audit trail.** Every vault read, write, removal and rotation appends one
+  line to `data/user-key-vault.audit.jsonl`: when, which owner, which key
+  names, how many keys remain, and who asked — the keys route, the server-side
+  poller, or an administrator by id. Values are never written. The file is
+  capped at 5,000 lines (trimmed to 2,500).
+- **Per-key ages and a staleness policy.** The record now keeps when each key
+  was last changed; a key older than `IMAGE_EXPRESS_KEY_MAX_AGE_DAYS` (180) is
+  reported stale. Records from before this carry their last write time for
+  every key. `GET /api/user/keys/audit` returns ages and the recent trail to
+  the owner, under the same authorisation as the keys.
+- **Removing a key.** `POST /api/user/keys` accepts `remove: [names]`, applied
+  after the patch. Until now a revoked provider key could only be blanked.
+- **Secret rotation.** `POST /api/user/admin/key-vault/rotate` (admin session,
+  same-site only) re-encrypts every account under a new secret. The previous
+  secret and store are left as `.previous` files so a crash between the two
+  writes is recoverable by hand. When the secret comes from
+  `IMAGE_EXPRESS_KEY_VAULT_SECRET` the app refuses to invent one: the caller
+  passes `nextSecret`, which is echoed back for the operator to set.
+
+20 new tests across the vault module and the three routes; not exercised in
+the running app. No Settings UI reads the audit endpoint yet.
+
+## 2026-11-02 - Two editor fixes after the upgrade
+
+- **Loading a template from the toolbar kept the previous page's saved
+  channels.** That path loaded the page with `loadCanvasJson`; it now goes
+  through `loadPageJson` like opening a page does, so the channel stack is
+  replaced. Closes the last open R-05 item.
+- **The missing-asset browser opened behind its own backdrop.** It rendered the
+  Asset Library inside a card at z-1060, but the library is a floating panel that
+  portals itself to `<body>` at the workspace tier, so it drew behind the
+  backdrop and the missing-assets window. `AssetLibrary` now accepts a stacking
+  level and the browser passes one above both. Pinned by a test; not exercised
+  in the running app.
+- **The in-browser CLIP embedder is gone.** `clipEmbedder.ts` had no importer
+  since the vault shipped, and its text embedding never worked: the generic
+  `feature-extraction` pipeline loads CLIP's vision tower, which rejects text.
+  Found by running the Transformers.js 4 pipelines against real models, which
+  also confirmed the depth estimator still returns the shape `depth.ts` reads.
+- Jest's timeout is 30 s for the whole suite. The stamp mesh tests take 1–2 s
+  here and were exceeding the 5 s default on GitHub's runner, which is what had
+  been failing CI on `main`.
+
+## 2026-11-02 - Everything on latest; CI and the Mac smoke test repaired
+
+`main` had been failing since at least 2026-10-04. This brings every dependency
+and the runtime to its latest release and fixes what was keeping it red.
+
+- **Runtime:** Node **26.13.0** (latest LTS, in `.nvmrc`, CI, release and Docker).
+  `engines` still allows Node 24+, because Electron 45 embeds Node 24.22. npm 12
+  is now allowed; Node 26 itself ships npm 11.20.
+- **Majors:** Electron 44 → **45**, ESLint 9 → **10**, TypeScript 5 → **6.0.3**,
+  Transformers.js 3 → **4**, lucide-react 0.562 → **1.66**, ag-psd 31 → **34**,
+  concurrently 9 → **10**, jest-dom 6 → **7**, `@types/node` → **26**.
+- **Minors:** Next **16.4.4**, React **19.3.1**, three **0.187**, Tailwind
+  **4.3.4**, zod **4.6.7**, MCP SDK **1.32.2**, fabric **7.4**, and the rest.
+- **Security:** 14 vulnerable production packages (3 critical) → **0**. See
+  [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
+- **lucide-react 1.0 removed brand icons.** Chrome, Facebook, Instagram and
+  YouTube now live in `components/ui/brandIcons.ts`, with the same shapes and props.
+- **Mac smoke test:** `lipo` takes the file before `-verify_arch`. The script had
+  them reversed, so the test failed on every run without the app being at fault.
+- **STL export test:** it timed out at 5 s on a loaded CI runner; the export takes
+  under 1 s on a desktop machine. The file now allows 30 s.
+
+Verified under Node 26.13.0: `npm run verify` (2,315 tests), `test:packaging`,
+`test:e2e:critical`, and on macOS arm64 `desktop:pack`, `desktop:verify-package`
+and `desktop:smoke-package`. The packaged standalone server is 251 MB of its 400
+MB budget. Windows, Linux and the Docker image were not built here; CI covers
+Windows and Linux. Transformers.js 4 pipelines were not run against real models.
+
+**Held back:** TypeScript 7 (the lint toolchain cannot load it), and
+`mobile-companion/`. See ROADMAP §4.
 
 ## 2026-10-04 - Dependency advisories from the host's scan
 

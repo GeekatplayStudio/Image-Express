@@ -74,7 +74,7 @@ See [installation help](docs/INSTALLATION.md) for storage locations and troubles
 
 ### Developers: install from source
 
-Source setup requires Git, **Node 24+**, and **npm 11**. It is separate from the beginner desktop download.
+Source setup requires Git, **Node 24+**, and **npm 11 or 12**. It is separate from the beginner desktop download.
 See [source installation](docs/INSTALLATION.md#source-installation-developers) for commands and updates.
 `install.bat` and `install.command` remain available for source checkouts; they do not produce
 signed desktop installers.
@@ -104,6 +104,7 @@ npm run desktop:build    # package installers (Win NSIS / mac DMG / Linux AppIma
 npm run install:super    # interactive ComfyUI + Ollama installer, models fully opt-in
 npm run doctor:node      # is this shell's Node new enough? where's a good one?
 npm run verify           # the full gate: audits, lint, types, tests, build, bundle
+npm run qa:ui-sweep      # headless layout check: nothing off-screen at 4 window sizes (app on :3005)
 ```
 
 ### Node 24+ is required — and the toolchain enforces it for you
@@ -119,18 +120,22 @@ machine, and use **that** Node's npm rather than whatever the shell provides.
 You do not have to fix your shell first. `npm run doctor:node` reports what is
 being used.
 
-Verified end-to-end from a shell serving Node 22.22.0 / npm 10.9.4, with a
-supported Node 26.4.0 installed elsewhere and shadowed on `PATH`:
+The tested release is **Node 26.13.0** (the current LTS, in [`.nvmrc`](.nvmrc),
+CI, the release workflow and the Docker image); Node 24 still works because the
+desktop shell's Electron 45 embeds Node 24. Verified on 2026-11-02:
 
 | Command | Exit | Result |
 |---|---|---|
-| `npm run setup` | 0 | switches to Node 26.4.0 **and npm 11.17.0** — no `EBADENGINE` |
-| `npm run build` | 0 | |
-| `npm run verify` | 0 | 163 suites, 1005 tests |
-| `npm run desktop:pack` | 0 | Electron 41.10.4 |
-| `npm run desktop:verify-package` | 0 | standalone 114 MB, inside the 400 MB budget |
-| `npm run desktop:smoke-package` | 0 | packaged app launches: electron-ready → server-ready → window-ready |
-| `package-lock.json` after install | — | unchanged |
+| `npm ci` | 0 | lockfile and manifest in sync, 0 production advisories |
+| `npm run verify` | 0 | 262 suites, 2,240 tests, build and bundle budget |
+| `npm run test:e2e:critical` | 0 | 5 Playwright export flows |
+| `npm run desktop:pack` | 0 | Electron 45.2.1 |
+| `npm run desktop:verify-package` | 0 | standalone 251 MB, inside the 400 MB budget |
+| `npm run desktop:smoke-package` | 0 | packaged app launches: electron-ready → server-ready → window-ready (all four CI platforms) |
+
+Earlier the same chain was verified from a shell serving Node 22 with a
+supported Node shadowed on `PATH`: `setup` switched to it and its npm with no
+`EBADENGINE`, and the lockfile came back unchanged.
 
 The one path that cannot self-correct is a bare `npm install`: that is npm's own
 process, so nothing in the repo runs before it. Use `npm run setup` instead, or
@@ -170,13 +175,13 @@ Full walkthrough, ComfyUI/Ollama setup, Docker volume mounts, and API-key config
 
 ### One canvas, three disciplines
 - **Infinite 2D vector/raster canvas** (Fabric.js) with professional layer management — locking, folders, multi-select, arrange mode, non-destructive clip masks with gradient fades.
-- **Switchable tool groups**: right-click Selection, Retouch, or **Fill/Gradient** on the rail to flip between their sub-tools, same as Photoshop's flyouts. Fill/Gradient includes a **New Fill/Gradient Layer** mode that drops a page-filling gradient layer ready to edit.
+- **Switchable tool groups**: right-click Selection, Retouch, **Fill/Gradient**, **AI**, or Fabrication on the rail to flip between their sub-tools, same as Photoshop's flyouts. Every tool is also in the header's **Tools** menu with its shortcut, and right-clicking the canvas opens a ring of the most-used tools. Fill/Gradient includes a **New Fill/Gradient Layer** mode that drops a page-filling gradient layer ready to edit.
 - **Content (pixel) selection**: Marquee, Lasso, Magic Wand (contiguous or color-range), **Quick Select** (paint-grow into similar colors), and **Selection Brush** (paint expand / Alt contract) write a marching-ants mask inside the layer — not whole-layer picks. Clear with Escape / Ctrl+D; **Mask from Selection** builds a real layer mask.
 - **Live 3D layer editor** (Three.js/WebGL) — pose, light, and shadow a generated or uploaded 3D model right inside a canvas layer, with realistic soft shadows (true penumbra, not a blurred pixel grid) that scale correctly with the model instead of clipping at a fixed radius. Your lighting setup carries over to the next new model you open, so you're not re-lighting from scratch every time.
 - **⚡ Frame Bake** — our name for capturing the exact 3D pose you like and baking it into a flat, further-editable 2D PNG layer with one click. Design in 3D, finish in 2D, no round-trip to another app.
 - **Real retouching brushes**: Spot Healing, Clone Stamp, Dodge, Burn, Sponge, History Brush, Blur/Sharpen — not filter presets, actual brush-based tools.
 - **Curved & circular text**, 13 font families, gradient editor, extended shape library, perspective front/back presets.
-- **Photoshop-grade shortcuts**: `V/M/L/W/T/U/P/B/J/S/O/G/I/C/H/Z`, `Ctrl/Cmd+S` to save, Space-drag pan, Alt-drag duplicate, full undo/redo history.
+- **Photoshop-grade shortcuts**: `V/M/L/W/Q/K/A/T/U/P/B/G/J/S/Y/R/O/I/C/H/Z`, `Ctrl/Cmd+S` to save, Space-drag pan, Alt-drag duplicate, full undo/redo history.
 
 ### 🧩 Canvas Stacking & Cross-Canvas Sync *(unique to Image Express)*
 Most tools give you one canvas per document. Image Express gives every project a whole **deck of canvases** you flip between instantly — and any layer can be marked **Linked**, broadcasting itself into every other canvas (even across different projects). Edit the linked object once — move it, recolor it, adjust it — and every copy across your entire workspace updates in real time. The **Stack View** visualizes these links as glowing bridge-curves between floating 3D planes, so you can literally *see* your project's data flow, node-editor style. Perfect for template families, multi-page campaigns, and brand-kit consistency.
@@ -188,13 +193,13 @@ Most tools give you one canvas per document. Image Express gives every project a
 - **AI Critique you can act on**: pick a review profile — **General, Composition, Typography, Brand consistency, or Conversion readiness** — and get a scored report: an overall score, the same named criteria every time for that profile, issues ranked by severity, and recommended edits with a button that takes you to where the edit is made (text, color, layers, or crop). The structure is enforced by the app rather than trusted to the model, so a reply that comes back as loose prose still produces a usable report. Vision support is detected from Ollama's own per-model capability report (never a hardcoded model list, so brand-new models like `qwen3-vl` and `gemma4` just work), and when your saved model can't read images the critique panel shows every installed vision model plus a curated, size-labeled install list — checked live against the Ollama library — for one-click switch or install with streamed download progress.
 - **AI Edit Notes (Beta)**: annotate a layer with point notes, save a flattened reference layer with embedded edit instructions, and hand it straight to a ComfyUI/Flux workflow for guided AI editing.
 - **AI Upscale, seven ways**: one Upscale tool that routes through whichever service fits the job — free local **ComfyUI**, **Stability**, **Fal.ai Clarity** (generative detail with a creativity dial), **Replicate Real-ESRGAN** (faithful pixel upscale), **Magnific/Freepik** (up to 16x), **Topaz Labs** (archival, zero hallucination), or **Claid.ai** (logo/text-preserving). Settings → Services explains which is best for what, holds each key, and sets your default; results land as a **new layer** over the source so the original stays untouched.
-- **AI Campaign Manager**: store multiple campaigns — allowed fonts, palette colors, campaign assets, reference images, and requirements written in **plain language** ("always cheerful, never red, the sale badge must be visible"). Verify any canvas against a selected campaign in **report-only** or **auto-fix** mode: deterministic font/color checks plus an AI review of your written rules, with violations highlighted on the canvas and mechanical fixes (font swap, palette snap) applied on request. Right-click the Super Agent toolbar button to pick between the Super Agent and the Campaign Manager.
+- **AI Campaign Manager**: store multiple campaigns — allowed fonts, palette colors, campaign assets, reference images, and requirements written in **plain language** ("always cheerful, never red, the sale badge must be visible"). Verify any canvas against a selected campaign in **report-only** or **auto-fix** mode: deterministic font/color checks plus an AI review of your written rules, with violations highlighted on the canvas and mechanical fixes (font swap, palette snap) applied on request. Open it from the rail's AI family or the Tools menu.
 - A **polymorphic AI adapter layer** means every provider returns the same normalized shape to the UI — swap providers mid-project with zero rework.
 - **Nothing ever locks you out while it works.** Every generation is queued, not run inline, so you keep editing while it churns. A hair-thin **pipeline rail** under the toolbar shows exactly where each request is — queued, on your GPU, at an external API, validating, saving — with the external-vs-local distinction called out, because "waiting on Stability" and "waiting on your own GPU" deserve different patience. Hover it for detail, cancel what's still queued, retry what failed (with the real error, not a shrug), and get a toast when it lands — or an operating-system notification if the window is in the background. **Window → Activity** opens the full history: everything running, waiting and finished, with *Run next* to move a waiting job to the front of its lane and *Clear finished* to tidy up. Set it to Hidden, Minimal, or Detailed in Settings → Workspace. Jobs survive an app restart: an interrupted job reports as interrupted instead of spinning forever.
 
 ### 📚 Real asset & project management
 - **A dashboard shaped like your work**: pages, albums and bookshelves are three collapsing bars, in that order, because you almost always come back to continue the page you left — not to reorganise shelves. Each bar opens into a horizontal row of cards you scroll by dragging with the left mouse button, by the bar underneath, or by the arrows on either side. Which bars you leave open is remembered between sessions.
-- **Asset Library**: drag-and-drop multi-file ingestion (mixed images/video/audio/3D lands in the right tabs automatically), folders, search, personal-vs-shared scope, public/private visibility, and **live rotating 3D previews on hover** plus real rendered thumbnails for 3D models in the grid — not just an icon.
+- **Asset Library**: drag-and-drop multi-file ingestion (mixed images/video/audio/3D lands in the right tabs automatically), folders, search, personal-vs-shared scope, public/private visibility, and **live rotating 3D previews on hover** plus real rendered thumbnails for 3D models in the grid — not just an icon. Listings and thumbnails are cached per session, so tabs paint instantly, and a status line shows counts, size, load time and any source that did not answer.
 - **Single click opens a large preview** for any asset with an Add-to-Canvas button; **double-click or the hover “+” button** adds it straight to the canvas. Video previews support real scrubbing and a **Capture Frame** button that grabs the current frame as a new image layer.
 - **AI-assisted asset search (optional, local)**: new uploads are indexed automatically — dimensions and any embedded generation prompt always, plus an AI caption + tags from a local Ollama vision model when you opt in — so you can find an asset by what's *in* it, not just its filename.
 - **Index whole drives & folders — from the browser too**: on a local install, "Browse drive / folder" opens a real server-backed folder picker (the browser's File System API can't return paths; the server on your own machine can), so the Asset Vault can index any drive without the desktop build. Self-hosted servers expose only operator-allowlisted roots — never a visitor-browsable filesystem.
@@ -440,6 +445,8 @@ To unlock AI features, add your own keys in **Settings** — they're stored loca
 
 **Fully local, zero cost, zero cloud**: local ComfyUI + local Ollama — no API key needed at all.
 
+For a signed-in account the keys live in an encrypted vault on the server that only the owner's session can read. Every read and write is logged by key *name* (never value) with who asked, each key's age is reported against a 180-day rotation policy, keys can be removed individually, and an administrator can re-encrypt the whole vault under a new secret. See [docs/ROADMAP.md](docs/ROADMAP.md) R-01.
+
 Settings includes built-in key validation (server-side for Hitem3D, format preflight for Meshy/Tripo/Google) so typos get caught before you burn a generation credit.
 
 **Optional Google Drive backup**: create an OAuth Web-app Client ID in Google Cloud Console, paste it into **Settings → Google Drive Backup**, click Connect — every save now also mirrors to a Drive folder automatically. Full steps in [docs/INSTALLATION.md](docs/INSTALLATION.md).
@@ -473,11 +480,13 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS · Fabric.js (2D) · Three
 
 Every release is guarded by a comprehensive, multi-layer verification pipeline:
 
-- **Unit & Integration Tests (`npm test`)**: 250+ test suites and 2,100+ tests spanning 2D Fabric canvas mechanics, Three.js 3D pipelines, the job queue scheduler, SQLite catalogs, and Foldcraft geometry algorithms.
+- **Unit & Integration Tests (`npm test`)**: 260+ test suites and 2,200+ tests spanning 2D Fabric canvas mechanics, Three.js 3D pipelines, the job queue scheduler, SQLite catalogs, and Foldcraft geometry algorithms.
 - **End-to-End (E2E) Workflows (`npm run test:e2e:critical`)**: Playwright automated browser tests covering canvas exports, media overlay frame generation, variant draft saves, and ZIP/PDF/image packaging.
 - **Mutation Testing (`npm run test:mutation`)**: Dedicated mutation testing harness injecting operator inversions and boundary mutations into core algorithms (Foldcraft mesh topology and selection mask geometry), achieving a **100% mutant kill rate**.
 - **Dependency & Security Audits (`npm run audit:dependencies`)**: Checks current production advisories, with strict overrides enforcement (`npm run audit:overrides`).
 - **i18n Parity Ratchet (`npm run audit:i18n:ratchet`)**: Monitored locale completeness preventing translation regressions across all supported languages.
+- **UI layout sweep (`npm run qa:ui-sweep`)**: With the app running on port 3005, drives the dashboard, the editor, every header menu and every toolbar window at 1920×1080, 1366×768, 1024×700 and 390×844 in headless Chromium and lists each control outside the viewport, each clipped label and each dialog that does not fit or scroll, with screenshots. Findings tagged `SCROLL-ONLY` are reachable by scrolling and informational; the rest are defects.
+- **Provider QA (`npm run qa:providers`)**: One authenticated call per cloud provider (Meshy, Tripo, Stability, Hitem3D) using keys from the environment, reporting provider / stage / fix; providers without a key are skipped, so it also runs in the release workflow. The proxies themselves are pinned by contract tests — refuse without a key, forward it unchanged, keep the provider's status, never log it.
 
 ## 📚 Documentation
 

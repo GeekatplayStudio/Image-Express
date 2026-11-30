@@ -78,14 +78,30 @@ pointer, double-click on empty canvas recenters the artboard there.
 Delete/Backspace is guarded so it never fires while editing text.
 
 ### Tools — Shipped
-Left rail with Photoshop-style flyouts: right-click Selection, Retouch, or
-Fill/Gradient to switch sub-tools. Fill/Gradient includes a **New Fill/Gradient
-Layer** mode.
+Every tool is reachable three ways, all built from one registry
+(`src/components/toolbar/toolRegistry.ts`), so they cannot drift apart:
 
-**Shortcuts:** `V` Move · `M` Marquee · `L` Lasso · `W` Quick Select ·
+- **Left rail.** Five families with Photoshop-style flyouts (a dot marks them):
+  Selection, Retouch, Fill/Gradient, **AI**, and Fabrication. Click an active
+  family or right-click any family to pick a variant. The AI family (AI Zone,
+  ComfyUI Workflows, AI Upscale, AI Critique, AI Brand Manager, Campaign
+  Manager, Super Agent) always opens its list on click, because each entry
+  opens its own window. Text, Shapes, Adjustment Layers, Pen and Brushes,
+  Gallery and Library, and Crop/Eyedropper/Zoom/Hand are direct buttons.
+  Tooltips show each tool's shortcut. Fill/Gradient includes a **New
+  Fill/Gradient Layer** mode.
+- **Tools menu** in the header: every rail tool in the same families, with its
+  shortcut.
+- **Right-click ring** on the canvas: the most-used tool of each family, lit
+  while any variant of that family is active, with layer ordering in the inner
+  circle.
+
+**Shortcuts:** `V` Move · `M` Marquee · `L` Lasso · `W`/`Q` Quick Select ·
 `Shift+W` Magic Wand · `K` Selection Brush · `A` Path Select · `T` Text ·
-`U` Shapes · `P` Pen · `B` Brush · `R` Blur · `J` Healing · `S` Clone Stamp ·
-`O` Dodge · `G` Gradient · `I` Eyedropper · `C` Crop · `H` Hand · `Z` Zoom.
+`U` Shapes · `P` Pen · `B` Brush · `G` Fill/Gradient · `J` Healing ·
+`S` Clone Stamp · `Y` History Brush · `R` Blur · `O` Dodge · `I` Eyedropper ·
+`C` Crop · `H` Hand · `Z` Zoom. Help → Keyboard shortcuts lists the same set,
+generated from the registry in the current language.
 `Ctrl/Cmd+J` duplicate · `Ctrl/Cmd+D` deselect · `Ctrl/Cmd+Z` undo ·
 `Ctrl/Cmd+Shift+Z` redo · `Ctrl/Cmd+S` save · Alt-drag duplicates.
 
@@ -214,8 +230,8 @@ forwarded per-request and never stored; provider-returned result URLs are
 re-validated against the outbound URL policy before the server fetches them.
 
 ### AI Campaign Manager — Shipped
-A campaign layer alongside the Brand Kit (Tools menu, or right-click the Super
-Agent toolbar button for the Super Agent / Campaign Manager picker). Each
+A campaign layer alongside the Brand Kit (the rail's AI family or the Tools
+menu). Each
 stored campaign holds allowed fonts, palette colors, campaign assets,
 reference images, and free-form **plain-language requirements**; multiple
 campaigns persist to `data/campaign/` on the server (localStorage as offline
@@ -259,6 +275,14 @@ visibility, live rotating 3D previews on hover, and real rendered thumbnails for
 3D models. Single click opens a large preview with Add-to-Canvas; double-click
 or the hover **+** adds it directly. Video previews scrub and offer **Capture
 Frame** to grab the current frame as a new image layer.
+
+Listings are cached for the session: a tab seen before paints immediately and
+refreshes in the background. Image thumbnails are generated once (320 px WebP)
+and kept in the browser, so reopening a large local library is quick. A status
+line under the grid shows how many assets are listed, their total size, how many
+came from local storage, cloud and server, how long the load took, and which
+source, if any, did not answer. Each tile shows its file size, pixel size and
+date.
 
 Local and Google Drive 3D selections are copied once into the durable local
 asset store before canvas placement, so saved layers survive reloads instead of
@@ -404,8 +428,9 @@ APIs are not implemented.
 
 ### Languages — Shipped
 Eleven languages from the top-bar globe menu with automatic persistence.
-**English, Russian and Ukrainian are at 100% UI coverage.** The rest fall back
-to English string-by-string, so nothing renders blank. Spanish is next.
+**English, Russian and Ukrainian are at 99–100% UI coverage.** The other eight
+sit at 30–40% and fall back to English string-by-string, so nothing renders
+blank; a parity ratchet stops any locale slipping further. Spanish is next.
 
 ### Theme and ambience packs — Shipped
 A pack can restyle every panel, button and font **and** populate the dashboard
@@ -424,6 +449,18 @@ was chosen over the alternatives. The filter searches the reasoning too, so
 looking up a rejected option finds the entry explaining the decision. Stated
 versions are checked against the real dependency list on every build, so the
 page cannot quietly go out of date.
+
+### Windows and layout — Shipped
+Every popup window shares one shell: a preferred size shrunk to fit the
+screen, the size and position you leave it in remembered, a full-screen sheet
+under 640px, focus taken on open and returned on close, and Escape closing
+only the topmost window. Floating panels (Asset Library, Asset Vault, the
+colour picker) size themselves to the window they open in. The editor header
+wraps instead of pushing Export, language and profile off-screen when the menu
+bar is open on a narrow window, and dropdown menus shift and scroll to stay
+inside the viewport. The stacking order is one table (`src/lib/zLayers.ts`):
+workspace chrome, then floating panels and flyouts, then windows, then prompts,
+confirms and toasts — nothing in the workspace can draw over a window.
 
 ### Preferences — Shipped
 Settings → Workspace: theme mode and accent palette, tool-rail hover labels,
@@ -456,7 +493,7 @@ Tracked in [ROADMAP.md](ROADMAP.md); listed here so behaviour claims stay honest
 | Social | No direct posting; manual export only |
 | Auth | No Facebook sign-in |
 | Cloud storage | Google Drive only in practice |
-| Key vault | Encrypted at rest and owner-only; rotation policy and audit trail still open |
+| Key vault | Encrypted at rest and owner-only; every read/write audited by key name; per-key age against a 180-day policy; keys removable; admin can re-encrypt under a new secret |
 | Scale | All persistence is filesystem JSON — single-node only |
 
 ## Asset Vault index — behaviour added 2026-10-04

@@ -6,9 +6,7 @@ import path from 'node:path';
 const chunksDirectory = path.resolve('.next/static/chunks');
 // Includes the local mesh-to-papercraft engine added in the fabrication slice;
 // keep less than 0.5% headroom so future growth still trips the guardrail.
-// Raised 2026-11-29 for sticker sheets and printing (11 locales) on top of the
-// three 0.187 / pdf.js 6.5 / lucide 1.x refresh; measured total 12,621,621.
-const maximumTotalBytes = 12_660_000;
+const maximumTotalBytes = 12_550_000;
 const maximumChunkBytes = 3_250_000;
 
 async function collectJavaScriptFiles(directory) {

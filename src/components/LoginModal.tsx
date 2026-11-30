@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { User, Lock, ArrowRight, Loader2, Mail, UserPlus, KeyRound, CheckCircle2, Laptop, LogIn } from 'lucide-react';
-import { Chrome, Facebook } from '@/components/ui/social-icons';
+import { Chrome, Facebook } from '@/components/ui/brandIcons';
 import { AuthUser } from '@/types';
 import { loadDriveConfig } from '@/lib/googleDrive';
 import { requestOpenSetupWizard } from '@/lib/setupWizard';

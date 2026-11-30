@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react';
+import { clampMenuToViewport } from '@/components/Editor/menuViewportClamp';
 import { useI18n } from '@/providers/I18nProvider';
 
 type EditorHeaderSettingsMenuProps = {
@@ -20,7 +21,7 @@ export default function EditorHeaderSettingsMenu({
 }: EditorHeaderSettingsMenuProps) {
     const { t } = useI18n();
     return (
-        <div className="relative order-9">
+        <div className="relative order-10">
             <button
                 onClick={toggleEditorMenu}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all text-muted-foreground hover:bg-background/80 hover:text-foreground"
@@ -30,7 +31,7 @@ export default function EditorHeaderSettingsMenu({
                 <ChevronDown size={14} className={`transition-transform duration-200 ${showSettingsMenu ? 'rotate-180' : ''}`} />
             </button>
             {showSettingsMenu && (
-                <div data-testid="menu-settings" className="absolute left-0 top-full mt-2 w-52 bg-card border border-border/50 rounded-xl shadow-xl overflow-hidden py-1 animate-in fade-in slide-in-from-top-2 z-50">
+                <div ref={clampMenuToViewport} data-testid="menu-settings" className="absolute left-0 top-full mt-2 w-52 bg-card border border-border/50 rounded-xl shadow-xl overflow-hidden py-1 animate-in fade-in slide-in-from-top-2 z-50">
                     <button
                         onClick={() => {
                             setShowSettingsMenu(false);

@@ -284,6 +284,23 @@ dialogs 3000, toasts 3500. Nothing in the workspace may draw over a popup;
 modal tier and passes the level to its panel, which is portaled to `<body>` and
 so does not inherit it.
 
+### Fitting the screen
+
+Nothing may open outside the window, and nothing reachable may be clipped.
+Three rules carry that:
+
+- **Popup windows** go through `ModalShell`, which shrinks the preferred size
+  to the viewport and remembers the user's frame (clamped on reopen).
+- **Floating panels** (Asset Library, Asset Vault, Template Library) compute
+  their initial size from `window.innerHeight` so their footers stay visible.
+- **Header dropdowns** use `clampMenuToViewport` as a callback ref: it shifts
+  the panel left past the right edge and caps its height with scrolling past
+  the bottom. The header itself wraps instead of overflowing, so the right-hand
+  actions are never pushed off-screen.
+
+`npm run qa:ui-sweep` checks all of this mechanically in headless Chromium at
+four viewport sizes and reports any control outside the viewport.
+
 ### Canvas model
 
 `DesignCanvas` owns a full-size Fabric canvas plus an explicit **artboard**
@@ -574,6 +591,34 @@ slider moves over *step indices*, and five of its six steps map onto the same
 resizing the grid is instant across almost the whole range instead of
 regenerating every visible thumbnail.
 
+### The classic Asset Library: session caches, not revocation
+
+`AssetLibrary.tsx` reads from three stores (IndexedDB, Google Drive, the
+server's upload folders) and used to rebuild everything on every tab switch and
+search keystroke, revoking every tile's object URL *before* the new list
+arrived. It now has three small modules under `src/components/assetLibrary/`:
+
+- `useAssetLibraryQuery` runs the three loads in parallel and keeps the last
+  result per query for the page session. A cached result is shown at once with
+  `isRefreshing`; the spinner appears only when there is nothing to show. A
+  request sequence number drops a response that is no longer the latest. The
+  hook also reports per-source counts, duration and which source failed, which
+  is what the status line under the grid renders.
+- `useAssetTilePreviews` fills in artwork for local and Drive assets, which have
+  no URL until their bytes are read. Reads run four at a time in grid order and
+  publish in batches. Server files and 3D models do not go through it.
+- `src/lib/assetLibrary/thumbnailCache.ts` is the cache behind that hook: object
+  URLs per asset for the session (never revoked under a mounted tile), and for
+  images a 320 px WebP thumbnail in its own IndexedDB database, pruned past
+  4000 entries. The cache key omits timestamps, since stored bytes never change
+  under an id, so a rename keeps its thumbnail. Formats that would lose
+  something when downscaled (SVG, GIF, APNG) keep their original bytes.
+
+Why this exists: records written after the blob split carry no inline bytes,
+and the only code that made a tile URL required them, so every local image
+showed as an icon. The vault had `useVaultPreviews` for this; the library had a
+comment.
+
 ### "Find similar": two tiers
 
 1. **The indexed store**, the same one search uses. Needs the seed to have a real
@@ -637,7 +682,7 @@ providers are swappable mid-project.
 **Assets / designs / templates** — `/api/assets/{upload,list,delete,rename,visibility,save-url,fetch-url,serve/[...path]}`, `/api/designs/*`, `/api/templates/*`, `/api/export/proxy`
 **Themes / ambience** — `/api/themes/*`, `/api/ambience/*` (both with `install` and sandboxed `files/[id]/[...path]`)
 **Runtime** — `/api/runtime/comfy`, `/api/runtime/{dependencies,installer}/{status,run}`, `/api/system/update`
-**User / auth / admin** — `/api/user/auth/*`, `/api/user/admin/users`, `/api/user/keys`, `/api/logs/login`
+**User / auth / admin** — `/api/user/auth/*`, `/api/user/admin/users`, `/api/user/admin/key-vault/rotate`, `/api/user/keys`, `/api/user/keys/audit`, `/api/logs/login`
 
 Privileged runtime routes go through `authorizeLocalRuntimeCapability`, which
 requires a local profile, a loopback request, and — in desktop mode — a
@@ -686,7 +731,7 @@ lane concurrency (§2).
 | Agentic jobs / revisions | `data/ai-jobs/`, `data/ai-revisions/` | Filesystem, atomic |
 | Vault catalog, embeddings | `data/vault/catalog.db`, `vectors.db` | SQLite (WAL), JSON fallback |
 | Watch roots, bookcases | `data/vault/*.json` | Filesystem, atomic |
-| Users, encrypted key vault | `data/users.json`, `data/user-key-vault.json` | Filesystem |
+| Users, encrypted key vault | `data/users.json`, `data/user-key-vault.json`, `data/user-key-vault.audit.jsonl` | Filesystem |
 | Local assets | IndexedDB `image-express-local-assets` | Browser |
 | Preferences, API keys, background jobs, vault UI state | localStorage | Browser |
 | Optional backup | Google Drive (user OAuth) | Cloud |

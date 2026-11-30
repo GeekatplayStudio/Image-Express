@@ -2,50 +2,39 @@
 
 How advisory alerts are resolved and kept resolved in this repository.
 
-## Full refresh (2026-11-29)
+## Top-up (2026-11-29)
 
-Every direct dependency was moved to the newest release the toolchain supports,
-then checked with the typecheck, lint, the full Jest suites, and a production
-build.
+Every direct dependency moved to its newest release on top of the sweep below:
+Electron **45.5.0**, Next and `eslint-config-next` **16.4.6**, ESLint
+**10.16.0**, lucide-react **1.84.0**, Tiptap **3.35.1**, ag-psd **34.2.3**,
+Playwright **1.65.1**, Tailwind **4.3.5**, `@electron/asar` **4.3.4**, and
+`@testing-library/jest-dom` **8.0.0**. The `@tailwindcss/oxide-wasm32-wasi`
+override was removed: 4.3.5 is published, so the lockfile resolves it normally.
 
-| Package | Was | Now |
-|---|---|---|
-| `electron` | 44.3.0 | **45.5.0** |
-| `eslint` | 9.39.5 | **10.16.0** |
-| `typescript` | 5.9.3 | **6.0.3** |
-| `lucide-react` | 0.562.0 | **1.84.0** |
-| `ag-psd` | 31.0.2 | **34.2.3** |
-| `three` / `@types/three` | 0.185 | **0.187.0** |
-| `concurrently` | 9.2.4 | **10.0.7** |
-| `@testing-library/jest-dom` | 6.9.1 | **8.0.0** |
-| `next` / `eslint-config-next` | 16.3.8 | **16.4.6** |
-| `react` / `react-dom` | 19.3.0 | **19.3.1** |
-| `electron-builder` / `electron-updater` | 26.15.3 / 6.8.9 | **26.18.0** / **6.8.11** |
-| `pdfjs-dist` | 6.3.289 | **6.5.438** |
-| `@tiptap/*` | 3.31.3 | **3.35.1** |
-| `@playwright/test` | 1.63.0 | **1.65.1** |
-| `@modelcontextprotocol/sdk` | 1.30.0 | **1.32.2** |
-| `@electron/asar` | 4.3.0 | **4.3.4** |
+`npm outdated` now lists only TypeScript (6.0.3, latest 7.0.2), held for the
+reason in ROADMAP §4. `npm audit --omit=dev` reports **0 vulnerabilities**; the
+full audit still lists moderate findings in build and test tooling only.
 
-Smaller in-range bumps (`@react-three/*`, Tailwind, Jest, zod, heic-to, mime,
-wait-on, tailwind-merge, `@types/*`) are in the lockfile.
+## Current sweep (2026-11-02)
 
-**Held back, on purpose.**
+A month of new advisories: 14 vulnerable production packages, 3 of them critical
+(`next`, `dompurify`, `proxy-addr`). All fixed by upgrading to the latest
+release; nothing was waived. `npm audit --omit=dev` reports **0 vulnerabilities**.
 
-| Package | Stays at | Latest | Why |
-|---|---|---|---|
-| `typescript` | 6.0.3 | 7.0.2 | `typescript-eslint` (pulled in by `eslint-config-next`) declares `typescript <6.1.0`. TypeScript 7 is also a new compiler with a different programmatic API, which `scripts/i18n-scan.mjs` uses. Revisit when typescript-eslint supports 7. |
-| `@huggingface/transformers` | 3.8.1 | 4.3.2 | Pinned exactly. 4.x ships a different ONNX runtime; it produces the CLIP embeddings stored in every Vault index and the depth maps for 3D layers. It needs a run against a real index to confirm search results do not shift before it moves. |
-| `@types/node` | 24.19.4 | 26.6.11 | Types follow the minimum supported runtime (`engines.node >= 24`, `.nvmrc` 24). Node 26 types would let code use APIs that Node 24 installs do not have. |
+Floors raised or added in `overrides` so these cannot regress: `dompurify`
+3.4.17, `fast-uri` 3.1.9, `ip-address` 10.7.5, `hono` 4.13.16,
+`@hono/node-server` 2.1.6, `qs` 6.17.1, `sharp` 0.35.5, `body-parser` 2.4.0,
+`proxy-addr` 2.0.8, `source-map-js` 1.2.2. `next`, `zod` and the MCP SDK are
+direct dependencies, on 16.4.4, 4.6.7 and 1.32.2.
 
-**Audit state.** `npm audit --omit=dev` reports **0 vulnerabilities** and
-`audit:dependencies` passes with no waivers. A full `npm audit` lists moderate
-advisories in `glob` (GHSA-3g3m-2fjr-6pw4) and `minimatch` (GHSA-g3hv-75wg-m249),
-reached only through Jest and electron-builder. They are build and test tooling
-that never ships; the fixed releases are a major version ahead of what those
-tools accept, so they are left until Jest and electron-builder move.
+**Still reported by a full `npm audit`:** 40 low and moderate findings in build
+and test tooling (jest, eslint-config-next, electron-builder and what they pull
+in). None is in the production tree. npm's only suggested fixes are downgrades to
+ancient majors, so they were not applied.
 
-**Not covered: `mobile-companion/`.** Unchanged, for the reason given below.
+**`mobile-companion/`:** still Expo 51, now 65 advisories (2 critical, 21 high).
+It is a separate prototype and not part of the app. Fixing it means migrating to
+Expo 58, which should wait for the R-19 decision.
 
 ## Previous sweep (2026-10-04)
 

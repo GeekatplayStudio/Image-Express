@@ -6,7 +6,7 @@
 - How it works: [ARCHITECTURE.md](ARCHITECTURE.md)
 - What already shipped: [CHANGELOG.md](CHANGELOG.md)
 
-Status: Active · Last updated: 2026-10-03 · Branch baseline: `main`
+Status: Active · Last updated: 2026-11-02 · Branch baseline: `main`
 
 > **Change control.** Scope, priority, dependency and sequencing changes are
 > made *here first*. When an item ships, move its notes into
@@ -26,6 +26,16 @@ The governing rule: **`npm run verify` must pass, and it must mean something.**
 It now runs `audit:overrides → audit:architecture → audit:filesize → lint →
 typecheck → tests → build → audit:bundle`. Run it before every commit. If a gate
 is red, that is the work.
+
+> **State on 2026-11-02.** `main` had been red since at least 2026-10-04: CI
+> failed at Verify (an STL export test timing out on the runner), the Mac smoke
+> test failed every week (`lipo` was called with its arguments in the wrong
+> order), and a month of new advisories (14 vulnerable production packages, 3
+> critical) would have failed the audit gate as well. All three are fixed and
+> every dependency is on its latest release, with one exception, in §4.
+> `npm run verify` passes under Node 26.13.0 (2,315 tests). See CHANGELOG.
+> **Local installs:** a stale `node_modules` fails 6 tests that pass in CI. Run
+> `npm ci` after pulling.
 
 ### F-01 · Zero lint errors — ✅ **done**
 `npm run lint` exits 0. Keep it that way — `verify` enforces it.
@@ -158,16 +168,18 @@ entire file** — adding one asset rewrites 153 MB.
   snapshot. **Search is the one caller left**, along with the embed and
   thumbnail queue handlers: its keyword ranking runs over every record in
   memory, so scoping it means a full-text index (SQLite FTS5) — a design change.
-- **Next, and the honest fix:** search should stop asking for the whole catalog. A cache holds the line; it does not
-  remove the ceiling, and it costs a full copy of the catalog in memory.
+- **Done 2026-10-04:** search stopped asking for the whole catalog (FTS5).
+- **Done 2026-11-03:** the embed, thumbnail and enrichment jobs find their work
+  from the id list (`readVaultAssetIds`, a few MB of strings at 200k) and fetch
+  records by id a page at a time (`vaultAssetPages.ts`). `readVaultCatalog`'s
+  remaining callers are the index/sync route, find-similar's fallback and the
+  warm-up, each of which wants the whole thing.
 - **Cost paid:** the DB is larger on disk than the JSON — 229 MB vs 158 MB —
   from storing each record plus four indexes. Accepted: disk is cheap, the
   158 MB write amplification was not.
 - **Acceptance:** adding one asset writes O(1), not 153 MB ✅; latency measured
-  before and after ✅; catalog load no longer holds the full set in heap
-  **partially** — the watch-root rescan no longer does, but `readVaultCatalog`
-  still materialises everything for search, similar-asset lookup and the sync
-  route. Those are the remaining callers to move onto scoped queries.
+  before and after ✅; catalog load no longer holds the full set in heap ✅ for
+  search, status, sync, find-similar and rescans. Remaining callers are in R-17.
 
 ### F-04 · Server-side provider polling — ✅ **done**
 
@@ -343,10 +355,10 @@ exit code**, so 40 files drifted past it with nothing to stop them.
   once, and deciding they are one asset — and which copy to hand back — was
   untested logic where merging too much could collapse a private copy into a
   public one. **3,041 → 2,906.**
-- **Open:** 39 baselined files. Attack worst first, splitting by responsibility
-  rather than by line count:
-  `PropertiesPanel.tsx` (3,822) · `ImageGeneratorModal.tsx` (3,759) ·
-  `AssetLibrary.tsx` (2,906) · `Toolbar.tsx` (2,689) · `ThreeDGenerator.tsx` (2,197).
+- **Open:** 43 baselined files, 46,019 lines (2026-11-02). Attack worst first,
+  splitting by responsibility rather than by line count:
+  `ImageGeneratorModal.tsx` (3,759) · `PropertiesPanel.tsx` (3,274) ·
+  `AssetLibrary.tsx` (2,932) · `Toolbar.tsx` (2,348) · `ThreeDGenerator.tsx` (2,113).
 - **`PropertiesPanel.tsx` needs a different approach.** Its component begins at
   line 175 and runs to the end, so there is no pure prefix to lift — it needs
   the render tree split by responsibility, which is the harder job and should
@@ -400,7 +412,7 @@ exit code**, so 40 files drifted past it with nothing to stop them.
   | `AssetLibrary.tsx` | 2,906 | 187 | Prefix already harvested once. |
   | `Toolbar.tsx` | 2,355 | 143 | Prefix harvested (pen geometry, then pen fabric code). |
   | `ThreeDGenerator.tsx` | 2,112 | 109 | Sanitisers and scene capture extracted; two small React components remain above the main one. |
-  | `EditorView.tsx` | 1,490 | 111 | Little prefix. |
+  | `EditorView.tsx` | 1,580 | 111 | Little prefix. |
   | `libraryServer.ts` | 1,243 | — | Not a component; splits by responsibility instead. |
 
 - **8,115 of the 44,600 baselined lines are test files.** They are not the same
@@ -578,19 +590,19 @@ overrides → architecture → filesize → terms → i18n → lint → typechec
 
 | ID | Initiative | Priority | State | Milestone |
 |---|---|---|---|---|
-| R-01 | Durable encrypted user key vault | P0 | Owner-only access delivered; rotation and audit open | M0 |
-| R-13 | Super installer + first-run orchestration | P0 | Scripts, wizard step and trust policy delivered; sources unpinned | M0 |
-| R-02 | Campaign Workspace (media overlay B2) | P1 | B1 bridge done | M1 |
+| R-01 | Durable encrypted user key vault | P0 | **Delivered** 2026-11-02; external KMS deferred | M0 |
+| R-13 | Super installer + first-run orchestration | P0 | Pins where the host exposes them; phantom bundles removed; FLUX checksums and readiness tests open | M0 |
+| R-02 | Campaign Workspace (media overlay B2) | P1 | **Delivered** 2026-11-03; offscreen renderer unverified in-app | M1 |
 | R-03 | AI critique quality program | P1 | **Delivered** 2026-10-03 | M1 |
 | R-04 | Ollama local generation quality | P1 | Profiles delivered; model matrix open | M1 |
-| R-05 | Channels advanced workflows | P1 | Delivered for the session; saving with the page open | M1 |
-| R-12 | Comfy custom workflows/nodes bundling | P1 | Version tracking and update check delivered | M1 |
+| R-05 | Channels advanced workflows | P1 | **Delivered** 2026-11-02 | M1 |
+| R-12 | Comfy custom workflows/nodes bundling | P1 | **Delivered** 2026-10-04 (every acceptance item met) | M1 |
 | R-14 | Comfy model catalog + custom upload UI | P1 | **Delivered** 2026-10-03 (checkpoints) | M1 |
 | R-06 | Background jobs control center | P2 | Activity panel and notifications delivered; browser poller remains for guests | M2 |
-| R-11 | Provider QA hardening | P2 | Planned | M2 |
+| R-11 | Provider QA hardening | P2 | **Delivered** 2026-11-03; Banana/Gemini paths open | M2 |
 | R-08 | Additional cloud storage providers | P2 | Drive only | M2 |
-| R-15 | Global resizable modal compliance | P2 | Mixed | M2 |
-| R-16 | Interface customization | P2 | Mode + accents delivered | M2 |
+| R-15 | Global resizable modal compliance | P2 | Shell contract done; every window on it; scripted layout sweep green at 4 viewports (2026-11-05); a human look at the running app still owed | M2 |
+| R-16 | Interface customization | P2 | **Delivered** 2026-11-04 (custom accent with contrast guardrails) | M2 |
 | R-17 | Asset Vault phases 2–4 | P2 | Phases 0–1 delivered | M2 |
 | R-18 | One-click distribution: signing + release validation | P2 | P0 foundation done | M2 |
 | R-09 | Facebook authentication | P2 | Not started | M3 |
@@ -630,11 +642,28 @@ model. Share menu posts to connected accounts with manual export as fallback.
 **Done 2026-10-03:** authorisation on the read and update paths. The route used
 to return any named account's decrypted keys to any caller; it and the
 server-side polling route now require the owner's session.
-**Open:** rotation/expiry policy, an audit trail of vault reads and writes,
-optional external KMS for multi-node.
-**Files:** `src/lib/server/user-key-vault.ts`, `src/app/api/user/keys/route.ts`.
-**Acceptance:** keys survive restart; never returned in clear text outside the
-authorized read path; rotation and failure cases covered by tests.
+**Done 2026-11-02:** the audit trail and rotation.
+- Every read, write, removal and secret rotation appends a line to
+  `user-key-vault.audit.jsonl` beside the vault: time, owner, key *names*,
+  count and who asked (`api:user/keys`, `queue:remote-poll`, the admin's id).
+  A key value never reaches it. Capped at 5,000 lines.
+- `GET /api/user/keys/audit` gives the owner their trail and each key's age
+  against the policy (`IMAGE_EXPRESS_KEY_MAX_AGE_DAYS`, default 180): a key is
+  reported stale past that. Ages are per key and move only when the value
+  changes, so re-saving Settings does not reset them.
+- Keys can be removed (`remove: [...]` on the keys POST); before, revoking a
+  provider meant saving an empty string.
+- `POST /api/user/admin/key-vault/rotate` re-encrypts every record under a
+  new secret (admin only); the previous secret and store are kept as
+  `*.previous`. An env-managed secret cannot be rotated by the app — the
+  operator passes the next secret and then sets it.
+**Open:** showing ages and the trail in Settings (the endpoint exists, the UI
+does not read it yet); an external KMS for multi-node is deferred with
+horizontal scaling (§5).
+**Files:** `src/lib/server/user-key-vault.ts`, `user-key-vault-audit.ts`,
+`keyVaultOwner.ts`, `src/app/api/user/keys/`, `src/app/api/user/admin/key-vault/`.
+**Acceptance:** keys survive restart ✅; never returned in clear text outside
+the authorized read path ✅; rotation and failure cases covered by tests ✅.
 
 ### R-13 · Super installer + first-run orchestration — P0
 **Done:** `scripts/super-installer.mjs`, task scripts, config, `qa-installation` scaffold.
@@ -642,10 +671,25 @@ authorized read path; rotation and failure cases covered by tests.
 enforced commit and sha256 pins, install targets confined to the ComfyUI
 directory (`scripts/installers/trust-policy.mjs`). The Setup Wizard's runtime
 step (status, one-click install) already exists.
-**Open:** actually pinning the shipped sources (every repo and model in
-`sources.json` still floats on a branch head — choosing commits and recording
-checksums is a release decision), deeper readiness tests, and surfacing pin
-status in the wizard.
+**Done 2026-11-02:** checksums for the four model files Hugging Face exposes
+unauthenticated (SDXL base, CLIP-L, T5 fp16 and fp8); the runtime status
+reports `sources.pinned` / `sources.unpinned` and the wizard shows the count.
+**Decided 2026-11-03:**
+- **The two custom bundle entries are gone.** They named
+  `GeekatplayStudio/image-express-comfy-custom-nodes` and `…-comfy-workflows`,
+  which do not exist on GitHub (checked with the owner's token, so not merely
+  private); the bundle step could never succeed. Custom nodes and workflows
+  ship from the in-repo `ComfyUI workflows/` workspace. `customBundles` stays
+  in the config as an empty list for the day a real bundle exists.
+- **ComfyUI stays on floating `master`, deliberately.** A commit pin needs a
+  cadence to bump it (each Image Express release); without one a stale pin
+  would hand users an old ComfyUI. Revisit with R-18. The commit at the time
+  of the decision was `4d988b647853f587173728cfda163d1f77501102`.
+**Open:**
+- **FLUX files cannot be checksum-pinned from the API:** `FLUX.1-dev` and
+  `FLUX.1-schnell` mask their LFS hashes (gated / consent-gated). Record them
+  from a downloaded copy, or ship a tool that does.
+- Deeper readiness tests after an install.
 **Scope:** first-run selectors for ComfyUI, bundled custom nodes/workflows,
 Comfy models and Ollama models; post-install validation with safe auto-fix.
 **Acceptance:** one flow reaches a ready runtime; every action logged with a
@@ -682,12 +726,28 @@ simpler and more honest. `cancel` flags the job, the handler checks
 (a generation mid-provider-call) completes and reports `succeeded`, because
 labelling finished work "cancelled" would hide a real result.
 
-### R-02 · Campaign Workspace (media overlay B2) — P1
-Promote the frame-to-variant bridge into a real campaign workspace: right-side
-flyout from Export, active-variant badge near the title.
-**Acceptance:** create/rename/duplicate/delete/select variants; deterministic
-export of current and of all; snapshots carry metadata and thumbnail linkage.
-Benefits from the queue for variant-export batching.
+### R-02 · Campaign Workspace (media overlay B2) — P1 — ✅ delivered 2026-11-03
+**Done:** the snapshot workspace (`useMediaOverlayCampaignVariants`, the B1
+bridge — which turned out to be wired to nothing; the header's *Convert Frame
+to Variant* was a separate, destructive draft converter) now has its UI.
+- `CampaignWorkspaceFlyout`: right-side flyout opened from Export → *Campaign
+  workspace…* or by clicking the active-variant badge beside the page title.
+  Snapshot the active frame; select, rename inline, duplicate, delete, export
+  one, export all.
+- **Deterministic export** (`campaignVariantExport.ts`): a variant is rendered
+  offscreen from its *own snapshot* cropped to its own bounds, so the same
+  variant exports the same pixels whatever happened to the canvas since.
+  Names are `<page>-<variant>.<ext>` and `<page>-variants.zip`, no timestamps,
+  so a re-export overwrites.
+- Snapshots carry a thumbnail (160 px PNG of the frame region) and metadata
+  (page id and name, canvas size); a typed name survives a re-snapshot.
+**Not exercised in the running app:** the offscreen fabric renderer
+(`renderVariantOffscreen`) is the one piece without a test — the export tests
+inject a renderer. Open: variant-export batching through the job queue, and
+replacing the destructive draft converter with "open variant as draft" from the
+workspace.
+**Acceptance:** create/rename/duplicate/delete/select ✅; deterministic export
+of current and of all ✅; snapshots carry metadata and thumbnail linkage ✅.
 
 ### R-03 · AI critique quality program — P1 — ✅ delivered 2026-10-03
 Profiles (composition, typography, brand consistency, conversion-readiness, plus
@@ -717,7 +777,8 @@ rename, reorder and delete.
 opened, per page in a multi-page document. Hard-edged masks are stored as runs,
 soft ones as bytes, whichever is smaller; what comes back from a file is
 validated entry by entry.
-**Open:** loading a template does not clear the previous page's channels.
+**Done 2026-11-02:** loading a template from the toolbar now replaces the
+channel stack like every other page open; it had bypassed `loadPageJson`.
 **Note:** the document content-selection mask is live — channel load should
 write into that mask.
 
@@ -730,8 +791,6 @@ write into that mask.
 bundle definitions in the installer config.
 **Done 2026-10-03:** installed commit, branch and date per repository, and an
 explicit *Check for updates*.
-**Open:** naming the specific missing node or model in dependency messages for
-user-added workflows (built-in ones already do).
 **Acceptance:** install/update without manual git; bundled workflows appear when
 requirements are met; missing-dependency messages name the specific node/model.
 
@@ -750,11 +809,22 @@ uploading a model file through the app rather than placing it in the folder.
 **Acceptance:** switch from default SDXL to alternative or custom models in UI;
 invalid combinations blocked with guidance; selection persists across sessions.
 
-### R-11 · Provider QA hardening — P2
-`scripts/qa-providers.mjs` plus an expanded route test matrix for the
-less-travelled provider paths (Banana/NanoBanana, multi-provider consistency).
-**Acceptance:** runs in the release gate; failures identify provider, stage and
-suggested fix.
+### R-11 · Provider QA hardening — P2 — ✅ delivered 2026-11-03
+**Done:** `scripts/qa-providers.mjs` (`npm run qa:providers`) makes one cheap
+authenticated call per provider — Meshy, Tripo, Stability, Hitem3D — with keys
+from the environment only, and reports provider / stage (`reach`, `auth`,
+`shape`) / result / suggested fix. A provider without a key is skipped, so the
+step sits in the release workflow where no keys exist and fails only when a
+configured key is refused. **Not run with live keys here;** the skip path is.
+**Done:** `providerProxies.test.ts`, a contract matrix over the Meshy, Tripo,
+Hitem3D and Stability proxies — refuse without a key before calling upstream,
+forward the key unchanged, keep the provider's status on an error, never log
+the key. It found three bugs: the Stability poll route could never report
+`IN_PROGRESS` (202 is `ok` to fetch, and the check sat in the error branch);
+the Tripo poll route folded a non-JSON provider error into a 500 and did not
+encode the task id; both Tripo proxies logged the first 15 characters of the
+caller's key.
+**Open:** the Banana/NanoBanana and Gemini paths are not in the matrix.
 
 ### R-17 · Asset Vault phases 2–4 — P2
 Phases 0–1 (foundation, entry points, hybrid search, local merge) are delivered,
@@ -765,13 +835,18 @@ with paging, generation metadata read from PNGs, versioned schema migrations,
 and a bounded thumbnail cache.
 **Open from that port:** a full folder tree from the index (the grouped query
 exists, the UI still builds the tree from the loaded page); dimensions and
-duration for JPEG/WebP/video; the thumbnail and embedding jobs still load the
-whole catalog to find work; a poll-driven watch that rescans on its own;
+duration for JPEG/WebP/video; ~~the thumbnail and embedding jobs still load the
+whole catalog to find work~~ (done 2026-11-03); a poll-driven watch that rescans on its own;
 re-embedding an asset when its caption changes; model-file indexing
 (safetensors headers, duplicate detection).
 **Open:** full CRUD parity with the classic library and richer previews (P2);
 multi-location indexing across network shares and cloud connectors (P3); agent
 and canvas bridges (P4).
+**Classic library (2026-11-05):** local tiles now get real thumbnails (they
+showed icons since the blob split), listings and the vault's first page are
+cached per session, stale responses are dropped, and a status line reports
+counts, size, load time and failed sources. Remaining for both: dimensions for
+server assets, and a human pass over a large (1,000+) local library.
 **Switch-over:** the vault replaces the classic library as default only once
 CRUD parity and preview fidelity match.
 
@@ -789,14 +864,47 @@ Generalize the provider contract (list/upload/download/rename/delete/visibility)
 and bring one additional adapter to Drive parity without breaking existing Drive
 users.
 
-### R-15 · Resizable modal compliance — P2
-One shared `ResizableModalShell`, consistent handles and min/max constraints,
-mobile fallbacks, optional persisted size/position — without breaking
-keyboard/focus flows.
+### R-15 · Resizable modal compliance — P2 — contract delivered 2026-11-03, migration ongoing
+**Done:** `ModalShell` is the one contract. It now also: remembers size and
+position per window under `persistKey` (clamped to the current viewport on
+reopen, corrupt entries ignored); becomes a full-screen sheet below 640 px
+with drag and resize off; is a labelled `role="dialog"` that takes focus on
+open and returns it to the opener on close; and lets a caller that owns the
+Escape key (`useEscapeKey`) say so with `closeOnEscape={false}` rather than
+closing twice. `DraggableResizablePanel` gained `draggable` and
+`onFrameChange`. Six shell tests, the first it has had.
+**Done:** `HelpPopup`, `MissingAssetsModal`, `EditorExportQualityModal`,
+`UpscaleModal`, `CricutExportModal`, `SuperAgentModal`,
+`CampaignManagerModal`, `BrandManagerModal`, `ComfyWorkflowsModal`,
+`EmbroideryExportModal`, `ThreeDStampModal` and `VaultFolderBrowser` (tests
+written first for the last three) migrated from hand-rolled overlays, as did
+the media player in `EditorViewOverlays`, the Dashboard's custom-size dialog,
+the Asset Library's preview and the raster mask editor in `PropertiesPanel`
+(tests written first); **every window is on the shell**. `UnwarpEditorModal` stays
+full-screen on purpose: it is a perspective editor whose pointer maths assume
+the whole viewport.
+**Not a window:** `AssetVaultModal`'s full-screen layer is pointer-events-none
+chrome, not a popup, and stays as it is. **None of these has a test**, so they are
+not migrated blind: each needs a test first or a look in the running app.
+`UnwarpEditorModal` stays full-screen on purpose (a perspective editor whose
+pointer maths assume the whole viewport). Windows can name their close button
+(`closeLabel`) so a specific accessible name survives the move. None of the
+2026-11-03/04 migrations was exercised in the running app.
 
-### R-16 · Interface customization — P2
-Mode and accent palettes are delivered. Open: broader interface colour
-customization within contrast guardrails.
+### R-16 · Interface customization — P2 — ✅ delivered 2026-11-04
+Mode and the four accent palettes were delivered earlier. **Done:** a fifth,
+*Custom* accent in Settings → Appearance: one colour picker, and the interface
+derives the nine variables the shipped accents set by hand (primary and its
+text colour, tool accent, brand and avatar gradients). **Guardrails:** the
+panel shows WCAG ratios for text on the accent and for the accent against the
+dark and light page backgrounds, and warns when the accent falls below 3:1
+against either page (AA for UI components). Text on the accent is reported but
+never warned about — the better of white and near-black always reaches ≥4.2:1,
+and white is kept down to 3:1 to match the shipped accents. The derived
+variables are stored with the preference so the pre-hydration script paints
+them without colour maths; stored variables are re-derived on load, never
+trusted. Canvas-side tokens (`getAppTheme`) follow the custom colour.
+**Not exercised in the running app;** 14 tests. Open: nothing beyond that look.
 
 ### R-09 · Facebook authentication — P2
 OAuth sign-in mapped into the existing pending/approved/rejected/disabled model,
@@ -817,16 +925,48 @@ the main app's dependency audits. Open: decide whether to ship it at all.
 
 Not features, but they block the gates.
 
-- **Dependencies** — refreshed across the board on 2026-11-29 (Electron 45,
-  ESLint 10, TypeScript 6, Next 16.4.6); the production tree audits clean with
-  no waivers. Open: TypeScript 7 waits on typescript-eslint,
-  `@huggingface/transformers` 4 waits on a check against a real Vault index,
-  `glob`/`minimatch` advisories remain in Jest and electron-builder tooling, and
-  `mobile-companion/` needs an Expo major upgrade to clear its own audit. See
-  [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
-- **A workspace panel opened from a popup opens behind it.** Floating panels
-  (Asset Library, Template Library) live in the workspace tier, below the modal
-  tier. Opening one from inside a popup window would need it raised.
+- **Dependency advisories** — the production tree audits clean with no waivers
+  as of 2026-11-02. Open: a full `npm audit` still reports 40 low/moderate
+  findings, all in build and test tooling, and `mobile-companion/` (Expo 51, 65
+  advisories) needs a migration to Expo 58 — do that only if R-19 decides to
+  ship it. See [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
+- **Held below latest:** TypeScript stays on 6.0.3. 7.0.2 typechecks this code,
+  but it has no JS compiler API, so `eslint-config-next` fails to load and
+  `typescript-eslint` declares `<6.1.0`. Move when those support it.
+- **Transformers.js 4, checked against real models (2026-11-02):** the depth
+  pipeline the 3D layer uses returns what `depth.ts` expects. The in-browser
+  CLIP embedder did not survive: its text path failed on v3 and v4 alike
+  (`pipeline('feature-extraction', <CLIP>)` loads the vision tower and demands
+  `pixel_values`), and nothing imported it, so it was removed. If R-17 revives
+  in-browser similarity, use `CLIPTextModelWithProjection` and
+  `CLIPVisionModelWithProjection` with the tokenizer and processor: both give
+  512-d vectors in one space, and the vision one equals the
+  `image-feature-extraction` pipeline's output exactly. Verified in Node.
+- ~~A workspace panel opened from a popup opens behind it.~~ **Fixed
+  2026-11-02** for the one path that did this: the asset browser for replacing a
+  missing asset. `AssetLibrary` now takes a stacking level, as `ModalShell` does.
+  The vault's *classic library* button closes the vault first, so it was never
+  affected; `TemplateLibrary` is only ever opened from the toolbar.
+- **UI layout sweep (2026-11-05).** `npm run qa:ui-sweep` (Playwright, four
+  viewports) is the mechanical half of the "in-app look" R-15 still owes. Its
+  first run found the header pushing Export/profile off-screen below 1440px
+  with the menu bar open, menus running past the right and bottom edges, the
+  colour-picker mode switch appended below the workspace, and three floating
+  panels opening taller than a 768px screen — all fixed the same day. What it
+  cannot judge: whether things look right. Phone width (390px) is not a
+  supported editing layout; the sweep only checks nothing there is
+  unreachable. Eight locales remain at 30–40% translation (parity ratchet
+  holds the line); 961 hard-coded strings remain per `audit:i18n:strings`,
+  most in server/API code and the Stamp Studio.
+
+- **Whole-suite in-band Jest crawls on the development Mac (2026-11-05).**
+  `npm run verify` runs Jest `--runInBand`; on this machine the full in-band run
+  took 48–99 minutes with heavy suites hitting the 30 s timeout, while the same
+  files pass in seconds in isolation or in parallel, heap stays under 200 MB,
+  and CI's in-band run of the identical tree takes 52 s. Not reproduced
+  anywhere else, so it is recorded rather than worked around in the gate.
+  Local practice until it is understood: run `npx jest` (parallel) plus the
+  non-test `verify` steps, and treat CI's in-band run as the authority.
 - **Positional vault page ids** (`<album>::page_N`) renumber on re-index. The
   folder tree avoids this by keying on paths; the group view still does not.
 
