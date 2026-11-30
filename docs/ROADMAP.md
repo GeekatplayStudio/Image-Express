@@ -926,8 +926,8 @@ the main app's dependency audits. Open: decide whether to ship it at all.
 Not features, but they block the gates.
 
 - **Dependency advisories** — the production tree audits clean with no waivers
-  as of 2026-11-02. Open: a full `npm audit` still reports 40 low/moderate
-  findings, all in build and test tooling, and `mobile-companion/` (Expo 51, 65
+  as of 2026-11-02. A full `npm audit` is also clean since 2026-11-29
+  (minimatch and glob raised through overrides). Open: `mobile-companion/` (Expo 51, 65
   advisories) needs a migration to Expo 58 — do that only if R-19 decides to
   ship it. See [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
 - **Held below latest:** TypeScript stays on 6.0.3. 7.0.2 typechecks this code,

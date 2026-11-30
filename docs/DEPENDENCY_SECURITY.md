@@ -2,6 +2,36 @@
 
 How advisory alerts are resolved and kept resolved in this repository.
 
+## Tooling advisories closed (2026-11-29)
+
+The host's scanner reported three moderate advisories in build and test tooling:
+
+| Advisory | Package (was) | Now | Reached through |
+|---|---|---|---|
+| CVE-2026-118764 (globparts amplification DoS) | `minimatch` 10.2.6 | **11.0.9** | electron-builder (`app-builder-lib`), Jest (`glob`, `test-exclude`) |
+| CVE-2026-118764 | `minimatch` 9.0.9 | **11.0.9** | electron-builder (`@electron/universal`) |
+| CVE-2026-118773 (AbortSignal cancellation bypass) | `glob` 13.0.7 | **14.0.7** | Jest (`@jest/reporters`, `jest-config`, `jest-runtime`, `test-exclude`) |
+
+Fixed with major-scoped overrides: `minimatch@9` and `minimatch@10` → `^11.0.9`,
+`glob@13` → `^14.0.7`, and the existing `glob@10` floor raised from `^13.0.6`
+to `^14.0.7`. The fixed releases are a major ahead of what Jest and
+electron-builder declare, but both use only the `minimatch`/`Minimatch` and
+`glob`/`globSync` exports, which are unchanged across those majors. Checked
+with the full Jest suites, a coverage run (the `test-exclude` path), and an
+`electron-builder --dir` package that passes `desktop:verify-package`.
+
+**Why this stays fixed.** `audit:overrides` treats a key like `minimatch@10` as
+"any installed 10.x must be at least 11.0.9", so if a future install brings
+back a 9.x or 10.x copy, the check fails. A full `npm audit` now reports
+**0 vulnerabilities**, not only the production audit.
+
+`minimatch` 3.1.5 and 5.1.9 remain in the tree (via older lint and packaging
+dependencies). They are patched releases on those lines and are not reported by
+`npm audit` or by the host's scan.
+
+Drop these overrides once Jest and electron-builder declare `glob` 14 and
+`minimatch` 11 themselves.
+
 ## Top-up (2026-11-29)
 
 Every direct dependency moved to its newest release on top of the sweep below:
@@ -13,7 +43,7 @@ override was removed: 4.3.5 is published, so the lockfile resolves it normally.
 
 `npm outdated` now lists only TypeScript (6.0.3, latest 7.0.2), held for the
 reason in ROADMAP §4. `npm audit --omit=dev` reports **0 vulnerabilities**; the
-full audit still lists moderate findings in build and test tooling only.
+full audit is clean as of the entry above.
 
 ## Current sweep (2026-11-02)
 

@@ -19,6 +19,15 @@ look for current behaviour or future plans.
 > consolidated to 18. Entries below predate that split and may reference docs
 > that no longer exist; their content now lives in the four files above.
 
+## 2026-11-29 - Tooling advisories in minimatch and glob closed
+
+The host's scan reported `minimatch` 10.2.6 and 9.0.9 (CVE-2026-118764) and
+`glob` 13.0.7 (CVE-2026-118773), all reached only through Jest and
+electron-builder. Major-scoped overrides move them to `minimatch` 11.0.9 and
+`glob` 14.0.7, and `audit:overrides` fails if an older copy comes back. A full
+`npm audit` now reports 0 vulnerabilities. See
+[DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md).
+
 ## 2026-11-29 - Sticker sheets, printing, and a full dependency refresh
 
 **Sticker sheets and printing.** A port of the Photoshop *Sticker Sheet Grid
